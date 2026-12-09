@@ -51,14 +51,7 @@ Primary font is **Work Sans**; monospace decorative labels use **IBM Plex Mono**
 
 ### Contact form
 
-`Contact.jsx` uses `@emailjs/browser`. The following environment variables must be set in `.env`:
-
-```
-VITE_APP_EMAILJS_SERVICE_ID=
-VITE_APP_EMAILJS_TEMPLATE_ID=
-VITE_APP_EMAILJS_PUBLIC_KEY=
-VITE_EMAILJS_TO_EMAIL=
-```
+`Contact.jsx` has no mail service: submitting the form opens the visitor's own email app (a `mailto:` link) addressed to `CONTACT_EMAIL` (jebl@thaumion.com), with the subject and message filled in. The address is also shown as a link under the heading. No environment variables are needed.
 
 ### Analytics
 

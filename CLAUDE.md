@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev       # Start dev server at http://localhost:5173/3d_portfolio/
+npm run dev       # Start dev server at http://localhost:5173/
 npm run build     # Production build to ./dist
 npm run preview   # Preview the production build locally
 npm run lint      # ESLint with zero warnings allowed
@@ -15,7 +15,7 @@ There are no tests in this project.
 
 ## Architecture
 
-Single-page React portfolio deployed to GitHub Pages at `/3d_portfolio/`. The router uses `basename="/3d_portfolio"` to match the GitHub Pages subpath. CI (`/.github/workflows/node.js.yml`) builds and deploys automatically on push to `main`.
+Single-page React portfolio deployed to GitHub Pages at the custom domain `portfolio.promptnotfound.com` (root path `/`, see `public/CNAME`). CI (`/.github/workflows/node.js.yml`) builds and deploys automatically on push to `main`.
 
 ### Page & routing structure
 

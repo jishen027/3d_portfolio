@@ -5,11 +5,11 @@
     <title>Portfolio | Jeb Lee</title>
     <script>
       // Single Page Apps for GitHub Pages (rafgraph/spa-github-pages, MIT)
-      // GitHub Pages serves this file on 404. It rewrites /3d_portfolio/<path>
-      // to /3d_portfolio/?/<path> so index.html can restore the route client-side.
-      // pathSegmentsToKeep = 1 because the site lives under the /3d_portfolio/ subpath.
+      // GitHub Pages serves this file on 404. It rewrites /<path>
+      // to /?/<path> so index.html can restore the route client-side.
+      // pathSegmentsToKeep = 0 because the site is served from the domain root.
       (function (l) {
-        var pathSegmentsToKeep = 1;
+        var pathSegmentsToKeep = 0;
         l.replace(
           l.protocol +
             "//" +

@@ -229,7 +229,7 @@ export const socialLinks = [
   {
     name: 'Contact',
     iconUrl: contact,
-    link: '/3d_portfolio/contact',
+    link: '/contact',
   },
   {
     name: 'GitHub',

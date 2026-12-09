@@ -2,7 +2,7 @@
 
 A single-page 3D portfolio built with React and Three.js (via React Three Fiber). It showcases my projects, skills, and experience inside an interactive 3D environment that you can navigate and explore with your mouse.
 
-[Live Demo](https://jishen027.github.io/3d_portfolio/)
+[Live Demo](https://portfolio.promptnotfound.com/)
 
 ## Features
 
@@ -59,7 +59,7 @@ A single-page 3D portfolio built with React and Three.js (via React Three Fiber)
    npm run dev
    ```
 
-5. Open `http://localhost:5173/3d_portfolio/` in your browser
+5. Open `http://localhost:5173/` in your browser
 
 ## Available Scripts
 
@@ -83,4 +83,4 @@ VITE_EMAILJS_TO_EMAIL=
 
 ## Deployment
 
-The app is deployed to GitHub Pages at the `/3d_portfolio/` subpath. CI builds and deploys automatically on every push to `main`.
+The app is deployed to GitHub Pages at the custom domain https://portfolio.promptnotfound.com (configured via `public/CNAME`). CI builds and deploys automatically on every push to `main`.

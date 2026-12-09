@@ -23,7 +23,7 @@ const MatomoTracker = () => {
 const App = () => {
   return (
     <main className="h-full">
-      <Router basename="/3d_portfolio">
+      <Router>
         {/* 2. 放在 Router 内部以使用 useLocation 钩子 */}
         <MatomoTracker />
         

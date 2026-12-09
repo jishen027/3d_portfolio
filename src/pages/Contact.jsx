@@ -1,5 +1,4 @@
 import React, { Suspense, useState } from "react";
-import emailjs from "@emailjs/browser";
 import Fox from "../models/Fox";
 import { Canvas } from "@react-three/fiber";
 import Loader from "../components/Loader";
@@ -7,9 +6,10 @@ import useAlert from "../hooks/useAlert";
 import Alert from "../components/Alert";
 import CTA from "../components/CTA";
 
+const CONTACT_EMAIL = "jebl@thaumion.com";
+
 const Contact = () => {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [isLoading, setIsLoading] = useState(false);
   const [currentAnimation, setCurrentAnimation] = useState("idle");
 
   const { alert, showAlert, hideAlert } = useAlert();
@@ -18,41 +18,19 @@ const Contact = () => {
     setForm({ ...form, [name]: value });
   };
 
+  // No mail service: the form opens the visitor's own email app, addressed to
+  // CONTACT_EMAIL, with their message filled in.
   const handleSubmit = (e) => {
     e.preventDefault();
-    setIsLoading(true);
     setCurrentAnimation("hit");
-    emailjs
-      .send(
-        import.meta.env.VITE_APP_EMAILJS_SERVICE_ID,
-        import.meta.env.VITE_APP_EMAILJS_TEMPLATE_ID,
-        {
-          from_name: form.name,
-          to_name: "Jeb Lee",
-          from_email: form.email,
-          to_email: import.meta.env.VITE_EMAILJS_TO_EMAIL,
-          message: form.message,
-        },
-        import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY
-      )
-      .then(() => {
-        setIsLoading(false);
-        setForm({ name: "", email: "", message: "" });
-        showAlert(true, "Message sent successfully", "success");
-        setTimeout(() => {
-          setCurrentAnimation("walk");
-          hideAlert();
-        }, 3000);
-      })
-      .catch(() => {
-        setIsLoading(false);
-        setForm({ name: "", email: "", message: "" });
-        showAlert(true, "Failed to send message", "error");
-        setTimeout(() => {
-          setCurrentAnimation("idle");
-          hideAlert();
-        }, 3000);
-      });
+    const subject = `Portfolio enquiry from ${form.name}`;
+    const body = `${form.message}\n\n— ${form.name} (${form.email})`;
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    showAlert(true, "Opening your email app…", "success");
+    setTimeout(() => {
+      setCurrentAnimation("idle");
+      hideAlert();
+    }, 3000);
   };
 
   const handleFocus = () => setCurrentAnimation("walk");
@@ -74,6 +52,17 @@ const Contact = () => {
               Touch.
             </span>
           </h1>
+
+          <p className="text-sm text-zinc-500 mb-12 -mt-8">
+            Email me at{" "}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="text-[#1A1A1A] underline underline-offset-4 hover:text-zinc-600"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            , or use the form below.
+          </p>
 
           <form className="space-y-8 max-w-md" onSubmit={handleSubmit}>
             <div className="space-y-2">
@@ -129,12 +118,11 @@ const Contact = () => {
 
             <button
               type="submit"
-              disabled={isLoading}
               onFocus={handleFocus}
               onBlur={handleBlur}
               className="w-full py-5 bg-black text-white text-[10px] font-bold uppercase tracking-[0.4em] hover:bg-zinc-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? "Sending..." : "Send Message"}
+              Send Message
             </button>
           </form>
         </div>

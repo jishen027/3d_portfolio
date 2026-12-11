@@ -1,12 +1,16 @@
 import { Canvas } from "@react-three/fiber";
-import { Suspense } from "react";
+import { Suspense, useRef } from "react";
 import { scrollToSection } from "../lib/scroll";
 import Loader from "../components/Loader";
 import Plane from "../models/Plane";
 import { useState } from "react";
 import Earth from "../models/Eearth";
+import useInView from "../hooks/useInView";
 
 const Hero = () => {
+  const sectionRef = useRef(null);
+  // Stop rendering the 3D scene once the hero has scrolled out of view.
+  const inView = useInView(sectionRef);
   const [isRotating, setIsRotating] = useState(false);
   const [currentStage, setCurrentStage] = useState(1);
 
@@ -44,6 +48,7 @@ const Hero = () => {
 
   return (
     <section
+      ref={sectionRef}
       id="home"
       data-section
       className="stack-section w-full h-screen relative overflow-hidden bg-surface text-foreground"
@@ -119,6 +124,9 @@ const Hero = () => {
             isRotating ? "cursor-grabbing" : "cursor-grab"
           }`}
           camera={{ near: 0.1, far: 1000 }}
+          frameloop={inView ? "always" : "never"}
+          // Vertical swipes scroll the page; horizontal drags spin the globe.
+          style={{ position: "absolute", touchAction: "pan-y" }}
         >
           <Suspense fallback={<Loader />}>
             <directionalLight position={[1, 1, 1]} intensity={2} />

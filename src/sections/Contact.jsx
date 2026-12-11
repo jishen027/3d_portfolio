@@ -1,10 +1,11 @@
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Fox from "../models/Fox";
 import { Canvas } from "@react-three/fiber";
 import Loader from "../components/Loader";
 import useAlert from "../hooks/useAlert";
 import Alert from "../components/Alert";
 import CTA from "../components/CTA";
+import useInView from "../hooks/useInView";
 
 const CONTACT_EMAIL = "jebl@thaumion.com";
 
@@ -13,6 +14,16 @@ const Contact = () => {
   const [currentAnimation, setCurrentAnimation] = useState("idle");
 
   const { alert, showAlert, hideAlert } = useAlert();
+
+  // Mount the fox only when Contact is within a screen of the viewport, and
+  // pause it again when it scrolls away.
+  const foxRef = useRef(null);
+  const near = useInView(foxRef, "100% 0px");
+  const visible = useInView(foxRef);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (near) setMounted(true);
+  }, [near]);
 
   const handleChange = ({ target: { name, value } }) => {
     setForm({ ...form, [name]: value });
@@ -132,8 +143,10 @@ const Contact = () => {
         </div>
 
         {/* Right: 3D Fox */}
-        <div data-reveal className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
+        <div ref={foxRef} data-reveal className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
+          {mounted && (
           <Canvas
+            frameloop={visible ? "always" : "never"}
             camera={{
               position: [0, 0, 5],
               fov: 75,
@@ -152,6 +165,7 @@ const Contact = () => {
               />
             </Suspense>
           </Canvas>
+          )}
         </div>
       </div>
 

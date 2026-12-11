@@ -22,9 +22,13 @@ const Earth = ({ isRotating, setIsRotating, setCurrentStage, ...props }) => {
     object.rotation.y += speed;
   };
 
+  // Touch input keeps its default so the browser can still scroll the page
+  // vertically (the canvas has touch-action: pan-y).
+  const isTouch = (event) => event.pointerType === "touch";
+
   const handlePointerDown = (event) => {
     event.stopPropagation();
-    event.preventDefault();
+    if (!isTouch(event)) event.preventDefault();
     setIsRotating(true);
     // Calculate the clientX based on whether it's a touch event or a mouse event
     const clientX = event.touches ? event.touches[0].clientX : event.clientX;
@@ -34,13 +38,13 @@ const Earth = ({ isRotating, setIsRotating, setCurrentStage, ...props }) => {
 
   const handlePointerUp = (e) => {
     e.stopPropagation();
-    e.preventDefault();
+    if (!isTouch(e)) e.preventDefault();
     setIsRotating(false);
   };
 
   const handlePointerMove = (event) => {
     event.stopPropagation();
-    event.preventDefault();
+    if (!isTouch(event)) event.preventDefault();
     if (isRotating) {
       // If rotation is enabled, calculate the change in clientX position
       const clientX = event.touches ? event.touches[0].clientX : event.clientX;
@@ -65,8 +69,11 @@ const Earth = ({ isRotating, setIsRotating, setCurrentStage, ...props }) => {
     canvas.addEventListener("pointerdown", handlePointerDown);
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointermove", handlePointerMove);
+    // The browser cancels the pointer when it takes over a vertical swipe.
+    canvas.addEventListener("pointercancel", handlePointerUp);
 
     return () => {
+      canvas.removeEventListener("pointercancel", handlePointerUp);
       canvas.removeEventListener("pointerdown", handlePointerDown);
       canvas.removeEventListener("pointerup", handlePointerUp);
       canvas.removeEventListener("pointermove", handlePointerMove);

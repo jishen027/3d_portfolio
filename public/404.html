@@ -7,9 +7,10 @@
       // Single Page Apps for GitHub Pages (rafgraph/spa-github-pages, MIT)
       // GitHub Pages serves this file on 404. It rewrites /<path>
       // to /?/<path> so index.html can restore the route client-side.
-      // pathSegmentsToKeep = 0 because the site is served from the domain root.
+      // pathSegmentsToKeep = 0 for the production site at the domain root,
+      // and 1 for the dev preview served under /dev/.
       (function (l) {
-        var pathSegmentsToKeep = 0;
+        var pathSegmentsToKeep = /^\/dev(\/|$)/.test(l.pathname) ? 1 : 0;
         l.replace(
           l.protocol +
             "//" +

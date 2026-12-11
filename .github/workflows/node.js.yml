@@ -1,9 +1,13 @@
 name: Deploy
 
+# Every deploy publishes both branches together:
+#   main -> https://portfolio.promptnotfound.com/
+#   dev  -> https://portfolio.promptnotfound.com/dev/  (preview)
 on:
   push:
     branches:
       - main
+      - dev
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
@@ -23,20 +27,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repo
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: Checkout dev
+        id: checkout_dev
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: "npm"
+          cache-dependency-path: |
+            main/package-lock.json
+            dev/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Build main (production, served at /)
+        working-directory: main
+        run: |
+          npm ci
+          npm run build
 
-      - name: Build project
-        run: npm run build
+      - name: Build dev (preview, served at /dev/)
+        if: steps.checkout_dev.outcome == 'success'
+        working-directory: dev
+        env:
+          BASE_PATH: /dev/
+        run: |
+          npm ci
+          npm run build
+          # Only the root CNAME / 404.html matter on GitHub Pages.
+          rm -f dist/CNAME dist/404.html
+          mkdir -p ../main/dist/dev
+          cp -R dist/. ../main/dist/dev/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -44,13 +75,13 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: ./main/dist
 
   deploy:
     name: Deploy
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
 
     environment:
       name: github-pages

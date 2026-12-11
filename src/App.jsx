@@ -23,7 +23,8 @@ const MatomoTracker = () => {
 const App = () => {
   return (
     <main className="h-full">
-      <Router>
+      {/* basename comes from Vite's base: "/" in production, "/dev/" for the preview build */}
+      <Router basename={import.meta.env.BASE_URL.replace(/\/$/, "") || "/"}>
         {/* 2. 放在 Router 内部以使用 useLocation 钩子 */}
         <MatomoTracker />
         

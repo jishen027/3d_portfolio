@@ -46,17 +46,17 @@ const Contact = () => {
       <div className="flex lg:flex-row flex-col gap-16">
         {/* Left: Form */}
         <div className="flex-1 min-w-[50%] flex flex-col">
-          <p className="font-mono text-[10px] uppercase tracking-[0.4em] mb-6 opacity-40 text-black">
+          <p data-reveal className="font-mono text-[10px] uppercase tracking-[0.4em] mb-6 opacity-40 text-black">
             [ Communication Protocol ]
           </p>
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tighter leading-tight mb-12 text-[#1A1A1A]">
+          <h1 data-reveal-title className="text-5xl md:text-7xl font-bold tracking-tighter leading-tight mb-12 text-[#1A1A1A]">
             Get in{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-black to-zinc-400">
               Touch.
             </span>
           </h1>
 
-          <p className="text-sm text-zinc-500 mb-12 -mt-8">
+          <p data-reveal className="text-sm text-zinc-500 mb-12 -mt-8">
             Email me at{" "}
             <a
               href={`mailto:${CONTACT_EMAIL}`}
@@ -68,7 +68,7 @@ const Contact = () => {
           </p>
 
           <form className="space-y-8 max-w-md" onSubmit={handleSubmit}>
-            <div className="space-y-2">
+            <div data-reveal className="space-y-2">
               <label className="text-[10px] font-bold uppercase tracking-widest opacity-40 text-black block">
                 Name
               </label>
@@ -85,7 +85,7 @@ const Contact = () => {
               />
             </div>
 
-            <div className="space-y-2">
+            <div data-reveal className="space-y-2">
               <label className="text-[10px] font-bold uppercase tracking-widest opacity-40 text-black block">
                 Email
               </label>
@@ -102,7 +102,7 @@ const Contact = () => {
               />
             </div>
 
-            <div className="space-y-2">
+            <div data-reveal className="space-y-2">
               <label className="text-[10px] font-bold uppercase tracking-widest opacity-40 text-black block">
                 Message
               </label>
@@ -120,6 +120,7 @@ const Contact = () => {
             </div>
 
             <button
+              data-reveal
               type="submit"
               onFocus={handleFocus}
               onBlur={handleBlur}
@@ -131,7 +132,7 @@ const Contact = () => {
         </div>
 
         {/* Right: 3D Fox */}
-        <div className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
+        <div data-reveal className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
           <Canvas
             camera={{
               position: [0, 0, 5],

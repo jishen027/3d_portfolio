@@ -64,7 +64,7 @@ const Hero = () => {
           {/* Top row: heading left, metadata right */}
           <div className="flex justify-between items-start pt-20 md:pt-20">
             <div className="max-w-xs">
-              <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter leading-none">
+              <h1 data-reveal-title className="text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter leading-none">
                 CRAFTING
                 <br />
                 NEW
@@ -72,7 +72,7 @@ const Hero = () => {
                 WORLDS.
               </h1>
             </div>
-            <div className="hidden md:block text-right">
+            <div data-reveal className="hidden md:block text-right">
               <p
                 className="text-[10px] uppercase tracking-widest opacity-40 mb-1"
                 style={{ fontFamily: "'IBM Plex Mono', monospace" }}
@@ -85,7 +85,7 @@ const Hero = () => {
 
           {/* Bottom row: description + CTA left, timestamp right */}
           <div className="flex flex-col md:flex-row justify-between items-end pb-4 md:pb-6">
-            <div className="max-w-sm pointer-events-auto">
+            <div data-reveal className="max-w-sm pointer-events-auto">
               <p className="text-xs md:text-sm font-light leading-relaxed mb-4 md:mb-5 opacity-60 hidden sm:block">
                 A Cloud Application Developer building IoT ecosystems and
                 cloud-native infrastructure on AWS. Refactoring legacy systems
@@ -102,7 +102,7 @@ const Hero = () => {
                 See Projects
               </a>
             </div>
-            <div className="mt-6 md:mt-0 text-right">
+            <div data-reveal className="mt-6 md:mt-0 text-right">
               <div
                 className="text-[9px] uppercase tracking-[0.5em] opacity-20"
                 style={{ fontFamily: "'IBM Plex Mono', monospace" }}

@@ -185,3 +185,36 @@ body:has(.card[data-color="green"]:hover) {
   box-shadow: 0.6vmin 0.6vmin #fff, 1vmin 1vmin #d2e4ff, 1vmin 1vmin #d2e4ff,
     0.65vmin 1vmin #d2e4ff, 1vmin 0.65vmin #d2e4ff;
 }
+
+/* ── Single-page stacked sections (GSAP) ─────────────────────────── */
+.stack-panel {
+  position: relative;
+}
+
+.stack-section {
+  --dim: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Darkens the outgoing card while the next one slides over it. */
+.stack-section::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--dim);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* Soft shadow so the entering card reads as a separate sheet. */
+.stack-panel + .stack-panel > .stack-section {
+  box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

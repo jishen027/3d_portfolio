@@ -9,16 +9,16 @@ const Projects = () => {
       className="stack-section relative w-full min-h-screen pt-40 px-8 md:px-24 pb-24 bg-[#F2F2F2]">
       {/* Header */}
       <div className="max-w-2xl mb-24">
-        <p className="font-mono text-[10px] uppercase tracking-[0.4em] mb-6 opacity-40 text-black">
+        <p data-reveal className="font-mono text-[10px] uppercase tracking-[0.4em] mb-6 opacity-40 text-black">
           [ Selected Works ]
         </p>
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tighter leading-tight mb-8 text-[#1A1A1A]">
+        <h1 data-reveal-title className="text-5xl md:text-7xl font-bold tracking-tighter leading-tight mb-8 text-[#1A1A1A]">
           My{" "}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-black to-zinc-400">
             Projects.
           </span>
         </h1>
-        <p className="text-zinc-500 font-light max-w-lg">
+        <p data-reveal className="text-zinc-500 font-light max-w-lg">
           A curated selection of applications focusing on creative interaction,
           robust cloud architecture, and intuitive user experiences.
         </p>
@@ -29,6 +29,7 @@ const Projects = () => {
         {projects.map((project, index) => (
           <div
             key={project.name}
+            data-reveal
             className="bg-[#F2F2F2] p-10 flex flex-col justify-between group hover:bg-black transition-all duration-500 min-h-[400px]"
           >
             {/* Card Top */}

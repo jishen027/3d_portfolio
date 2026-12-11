@@ -2,7 +2,7 @@ import React from "react";
 
 const Alert = ({ type, message }) => {
   return (
-    <div className="absolute top-10 left-0 right-0 flex justify-center items-center">
+    <div className="fixed top-24 left-0 right-0 z-[60] flex justify-center items-center">
       <div
         className={`${
           type === "danger" ? "text-red-500" : "text-green-500"

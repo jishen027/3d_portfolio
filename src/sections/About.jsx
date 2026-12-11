@@ -25,12 +25,13 @@ const About = () => {
         <div className="grid md:grid-cols-2 gap-16 md:gap-24 mb-32">
           <div>
             <p
+              data-reveal
               className="text-[10px] uppercase tracking-[0.4em] mb-6 opacity-40"
               style={{ fontFamily: "'IBM Plex Mono', monospace" }}
             >
               [ Profile Overview ]
             </p>
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tighter leading-tight mb-0">
+            <h1 data-reveal-title className="text-4xl md:text-6xl font-bold tracking-tighter leading-tight mb-0">
               Hello, I am{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-foreground to-zinc-400">
                 Jeb Lee.
@@ -38,7 +39,7 @@ const About = () => {
             </h1>
           </div>
           <div className="flex items-center">
-            <p className="text-base md:text-lg font-light leading-relaxed text-zinc-600">
+            <p data-reveal className="text-base md:text-lg font-light leading-relaxed text-zinc-600">
               Cloud Application Developer with 3+ years of experience building
               IoT ecosystems and cloud-native infrastructure on AWS. I specialize
               in refactoring legacy systems into modern microservices,
@@ -54,7 +55,7 @@ const About = () => {
 
         {/* ── Tech Stack Grid ────────────────────────────────────── */}
         <div className="mb-32">
-          <div className="flex items-center gap-4 mb-12">
+          <div data-reveal className="flex items-center gap-4 mb-12">
             <div className="h-px w-12 bg-foreground" />
             <h2
               className="text-xs uppercase tracking-[0.5em] font-bold"
@@ -68,6 +69,7 @@ const About = () => {
             {skills.map((skill, i) => (
               <div
                 key={skill.name}
+                data-reveal
                 className="bg-surface p-6 aspect-square flex flex-col justify-center items-center group hover:bg-foreground transition-colors duration-300"
               >
                 <span
@@ -91,7 +93,7 @@ const About = () => {
 
         {/* ── Experience Timeline ────────────────────────────────── */}
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-4 mb-16">
+          <div data-reveal className="flex items-center gap-4 mb-16">
             <div className="h-px w-12 bg-foreground" />
             <h2
               className="text-xs uppercase tracking-[0.5em] font-bold"
@@ -103,7 +105,7 @@ const About = () => {
 
           <div>
             {experiences.map((exp, i) => (
-              <div key={i} className="relative pl-10 pb-16 group last:pb-0">
+              <div key={i} data-reveal className="relative pl-10 pb-16 group last:pb-0">
                 {/* Timeline vertical line */}
                 {i < experiences.length - 1 && (
                   <div className="absolute left-[4px] top-3 bottom-0 w-px bg-zinc-200" />

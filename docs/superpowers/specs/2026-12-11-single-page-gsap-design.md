@@ -14,7 +14,7 @@ https://www.squared-media.nl/ — specifically **how each section enters**.
 - One page containing, in order: Home (hero + 3D), About, Projects, Contact.
 - Each section enters with a GSAP "stacked card" transition (Approach A below).
 - After a section lands, its own content reveals in sequence (title, then items).
-- The existing visual design is kept: typography, colours, dark/light alternation,
+- The existing visual design is kept: typography, colours,
   3D models, copy. This is a navigation and motion change, not a redesign.
 - Works on desktop and mobile; respects `prefers-reduced-motion`.
 - All work happens on `dev` and is reviewed at `/dev/` before merging to `main`.
@@ -42,7 +42,7 @@ https://www.squared-media.nl/ — specifically **how each section enters**.
 
 | | Approach | Trade-off |
 |---|---|---|
-| **A (chosen)** | **Stacked cards.** When a section's bottom reaches the viewport bottom, it pins, scales down slightly and darkens; the next section slides up over it with rounded top corners, then its contents stagger in. | Strongest "page change" feeling and fits the dark/light alternation. Needs care with tall sections and a separate tuning for mobile. |
+| **A (chosen)** | **Stacked cards.** When a section's bottom reaches the viewport bottom, it pins, scales down slightly and darkens; the next section slides up over it with rounded top corners, then its contents stagger in. | Strongest "page change" feeling and keeps the existing look. Needs care with tall sections and a separate tuning for mobile. |
 | B | Clip-path wipe reveals the next section, then contents stagger in. | Simpler, clean; but no layered depth, feels like flipping rather than moving. |
 | C | Normal scroll; only inner content animates in on enter. | Simplest and lightest; but no visible section-to-section transition, which is what Jeb asked for. |
 
@@ -64,10 +64,10 @@ Jeb picked **A** on 2026-12-11.
 `App.jsx` renders a fixed `Navbar` and a single `<main>` with four sections:
 
 ```
-<section id="home">      dark   — hero text + Earth/Plane canvas (h-screen)
-<section id="about">     dark   — profile, skills grid, experience timeline (tall)
-<section id="projects">  light  — project cards grid (tall)
-<section id="contact">   light  — form + Fox canvas, then the single CTA/footer
+<section id="home">      hero text + Earth/Plane canvas (h-screen)
+<section id="about">     profile, skills grid, experience timeline (tall)
+<section id="projects">  project cards grid (tall)
+<section id="contact">   form + Fox canvas, then the single CTA/footer
 ```
 
 - The four page components become section components (same JSX, minus the outer
@@ -76,10 +76,10 @@ Jeb picked **A** on 2026-12-11.
 - Elements that are `position: fixed` inside a page today (Home side rails, About
   background layer) become `absolute` within their section so they don't bleed
   into other sections.
-- About and Home are both dark and adjacent. To keep the card edge visible, each
-  entering section gets rounded top corners and a soft top shadow; About may use a
-  one-step lighter surface tone if the edge still reads poorly (builder to judge
-  on the preview).
+- Correction found while planning: all four sections share the same light
+  background (`surface` = `#F2F2F2`; the "dark" wording in CLAUDE.md is a
+  misnomer). The card edge is therefore carried by rounded top corners, a soft
+  upward shadow on the entering section, and the outgoing section dimming.
 
 ### Stacked-card transition (per section boundary)
 
@@ -119,8 +119,7 @@ stack normally and content is visible immediately (or a plain 0.2 s fade).
 
 - Navbar links become buttons that call `lenis.scrollTo("#about")` etc.
 - Active link follows the section in view (ScrollTrigger `onToggle`).
-- Navbar text stays readable over dark and light sections: switch its colour
-  according to the active section (or `mix-blend-mode: difference` if simpler).
+- All sections are light, so the navbar keeps its current colours.
 - Home's "View projects" button scrolls to `#projects`.
 - Mobile menu: tapping a link closes the overlay, then scrolls.
 
@@ -157,8 +156,7 @@ Matomo reports keep comparable paths. Still skipped on `/dev/`.
 ## Left to the builder
 
 Exact easing curves and durations, split granularity (words vs chars) per title,
-whether the outgoing-section dim uses `filter` or an overlay, and the About
-surface tone tweak — all judged on the `/dev/` preview and adjustable after Jeb
+and whether the outgoing-section dim uses `filter` or an overlay — all judged on the `/dev/` preview and adjustable after Jeb
 looks at it.
 
 ## Verification

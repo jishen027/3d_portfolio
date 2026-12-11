@@ -52,6 +52,7 @@ Key interaction patterns shared across models:
 - `useFrame` drives per-frame animation: continuous self-rotation, inertia with `dampingFactor = 0.95`, and cursor-attraction (mouse position normalized to −1…+1, then smoothly lerped toward the cursor).
 - `Earth` and `Plane` both implement cursor-attraction — the model floats toward the cursor relative to a captured `basePosition`.
 - `Island` and `Earth` emit `setCurrentStage(1–4 | null)` by mapping `normalizedRotation` ranges (the info cards that used this are currently disabled; `Island`, `Sky`, `Bird` are unused).
+- Canvases use `resize={{ offsetSize: true, scroll: false }}`: the transitions scale/skew sections, and R3F's default getBoundingClientRect measuring would resize the canvas every frame and make the models drift.
 - The hero canvas pauses (`frameloop="never"`) when scrolled out of view; the Contact fox canvas mounts only when Contact is within a screen. The hero canvas uses `touch-action: pan-y` so swipes scroll the page.
 - `Fox` uses `useAnimations` with named clips (`"idle"`, `"walk"`, `"hit"`) controlled by a `currentAnimation` prop from `Contact.jsx`.
 

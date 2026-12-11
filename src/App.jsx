@@ -64,7 +64,7 @@ const App = () => {
             panel enters (see useStackedSections). */}
         <div data-panel className="stack-panel"><Hero /></div>
         <div data-panel data-transition="stack" className="stack-panel"><About /></div>
-        <div data-panel data-transition="circle" className="stack-panel"><Projects /></div>
+        <div data-panel data-transition="wipe" className="stack-panel"><Projects /></div>
         <div data-panel data-transition="skew" className="stack-panel"><Contact /></div>
       </main>
     </>

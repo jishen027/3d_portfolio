@@ -7,13 +7,13 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 // Each boundary has its own transition, chosen by the incoming panel's
 // data-transition attribute:
 //   stack  — outgoing shrinks and dims; incoming card with rounded corners
-//   circle — incoming revealed through a circle growing from the bottom centre;
-//            outgoing pushes in slightly (zoom) and dims
+//   wipe   — incoming revealed by a curtain drawn left to right; outgoing
+//            slides a little to the left and dims
 //   skew   — outgoing is pushed up (parallax) and fades; incoming slides in
 //            skewed and straightens
 const SETTINGS = {
-  desktop: { stackScale: 0.92, dim: 0.5, zoom: 1.08, push: -30, skew: 6 },
-  mobile: { stackScale: 0.96, dim: 0, zoom: 1.04, push: -20, skew: 4 },
+  desktop: { stackScale: 0.92, dim: 0.5, slide: -12, push: -30, skew: 6 },
+  mobile: { stackScale: 0.96, dim: 0, slide: -8, push: -20, skew: 4 },
 };
 const RADIUS = 32;
 
@@ -21,22 +21,12 @@ const RADIUS = 32;
 // viewport to the top.
 function enter(type, section, panel, v) {
   const scrollTrigger = { trigger: panel, start: "top bottom", end: "top top", scrub: true };
-  if (type === "circle") {
-    // Centre the circle on the bottom edge of the screen as it will be when the
-    // section lands (one viewport below its top), not on the section's own
-    // bottom, which for a tall section is far off screen. Sizes are in px so
-    // they don't depend on the section's height.
-    const at = () => `at 50% ${window.innerHeight}px`;
-    const full = () => Math.ceil(Math.hypot(window.innerWidth / 2, window.innerHeight));
-    // The circle only spans two screens; drop the clip once the section has
-    // landed so the rest of a tall section shows (scrolling back restores it).
+  if (type === "wipe") {
+    // A curtain drawn left to right. The clip is dropped once the section has
+    // landed (scrolling back restores it).
     return gsap
       .timeline({ scrollTrigger })
-      .fromTo(
-        section,
-        { clipPath: () => `circle(0px ${at()})` },
-        { clipPath: () => `circle(${full()}px ${at()})`, ease: "none" }
-      )
+      .fromTo(section, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", ease: "power1.inOut" })
       .set(section, { clipPath: "none" });
   }
   if (type === "skew") {
@@ -55,15 +45,8 @@ function enter(type, section, panel, v) {
 
 // Outgoing section, while its pinned panel is covered by the next one.
 function leave(type, section, v) {
-  if (type === "circle") {
-    // Zoom around the centre of what is on screen: a pinned tall section only
-    // shows its last viewport-height.
-    return {
-      scale: v.zoom,
-      "--dim": v.dim * 0.6,
-      transformOrigin: () => `50% ${section.offsetHeight - window.innerHeight / 2}px`,
-      ease: "none",
-    };
+  if (type === "wipe") {
+    return { xPercent: v.slide, "--dim": v.dim * 0.6, ease: "none" };
   }
   if (type === "skew") {
     return { yPercent: v.push, opacity: 0.4, ease: "none" };

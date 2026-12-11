@@ -1,41 +1,42 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { SECTIONS } from "../lib/sections";
+import { scrollToSection } from "../lib/scroll";
 
-const navLinks = [
-  { to: "/", label: "Home" },
-  { to: "/about", label: "About" },
-  { to: "/projects", label: "Projects" },
-  { to: "/contact", label: "Contact" },
-];
-
-const Navbar = () => {
+// eslint-disable-next-line react/prop-types -- the repo does not use prop-types
+const Navbar = ({ active = "home" }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const go = (id) => (e) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    scrollToSection(id);
+  };
 
   return (
     <header className="header">
       {/* Logo */}
-      <NavLink
-        to="/"
+      <a
+        href="#home"
         className="font-bold text-xl tracking-tighter uppercase text-foreground z-50 relative"
-        onClick={() => setMenuOpen(false)}
+        onClick={go("home")}
       >
         Jeb Lee
-      </NavLink>
+      </a>
 
       {/* Desktop nav */}
       <nav className="hidden md:flex items-center space-x-10">
-        {navLinks.map(({ to, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `text-sm font-bold uppercase tracking-[0.3em] transition-opacity ${
-                isActive ? "opacity-100" : "opacity-40 hover:opacity-100"
-              }`
-            }
+        {SECTIONS.map(({ id, label }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            onClick={go(id)}
+            aria-current={active === id ? "true" : undefined}
+            className={`text-sm font-bold uppercase tracking-[0.3em] transition-opacity ${
+              active === id ? "opacity-100" : "opacity-40 hover:opacity-100"
+            }`}
           >
             {label}
-          </NavLink>
+          </a>
         ))}
       </nav>
 
@@ -71,19 +72,17 @@ const Navbar = () => {
         }`}
       >
         <nav className="flex flex-col items-center gap-10">
-          {navLinks.map(({ to, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={() => setMenuOpen(false)}
-              className={({ isActive }) =>
-                `text-2xl font-bold uppercase tracking-[0.3em] transition-opacity ${
-                  isActive ? "opacity-100" : "opacity-30 hover:opacity-100"
-                }`
-              }
+          {SECTIONS.map(({ id, label }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={go(id)}
+              className={`text-2xl font-bold uppercase tracking-[0.3em] transition-opacity ${
+                active === id ? "opacity-100" : "opacity-30 hover:opacity-100"
+              }`}
             >
               {label}
-            </NavLink>
+            </a>
           ))}
         </nav>
 

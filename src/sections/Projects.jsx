@@ -1,11 +1,12 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { projects } from "../constants";
-import CTA from "../components/CTA";
 
 const Projects = () => {
   return (
-    <section className="relative w-full min-h-screen pt-40 px-8 md:px-24 pb-24 bg-[#F2F2F2]">
+    <section
+      id="projects"
+      data-section
+      className="stack-section relative w-full min-h-screen pt-40 px-8 md:px-24 pb-24 bg-[#F2F2F2]">
       {/* Header */}
       <div className="max-w-2xl mb-24">
         <p className="font-mono text-[10px] uppercase tracking-[0.4em] mb-6 opacity-40 text-black">
@@ -45,8 +46,8 @@ const Projects = () => {
                     />
                   )}
                 </div>
-                <Link
-                  to={project.link}
+                <a
+                  href={project.link}
                   target="_blank"
                   rel="noreferrer"
                   className="w-8 h-8 flex items-center justify-center border border-zinc-300 group-hover:border-white transition-colors"
@@ -63,7 +64,7 @@ const Projects = () => {
                   >
                     <path d="M7 17L17 7M17 7H7M17 7V17" />
                   </svg>
-                </Link>
+                </a>
               </div>
               <h3 className="text-2xl font-bold tracking-tight mb-4 text-[#1A1A1A] group-hover:text-white">
                 {project.name}
@@ -88,9 +89,6 @@ const Projects = () => {
         ))}
       </div>
 
-      {/* CTA Footer */}
-      <hr className="border-t border-zinc-200 mt-16 mb-8" />
-      <CTA />
     </section>
 
   );

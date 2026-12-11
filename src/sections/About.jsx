@@ -1,16 +1,18 @@
 import React from "react";
 import { skills, experiences } from "../constants";
-import CTA from "../components/CTA";
 
 // Helper to derive a zero-padded index label
 const padIndex = (i) => `0${i}`;
 
 const About = () => {
   return (
-    <section className="min-h-screen bg-surface text-foreground selection:bg-black selection:text-white">
+    <section
+      id="about"
+      data-section
+      className="stack-section relative min-h-screen bg-surface text-foreground selection:bg-black selection:text-white">
       {/* Subtle background grid overlay */}
       <div
-        className="fixed inset-0 z-0 pointer-events-none"
+        className="absolute inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `linear-gradient(rgba(26,26,26,1) 1px, transparent 1px), linear-gradient(90deg, rgba(26,26,26,1) 1px, transparent 1px)`,
           backgroundSize: "60px 60px",
@@ -88,7 +90,7 @@ const About = () => {
         </div>
 
         {/* ── Experience Timeline ────────────────────────────────── */}
-        <div className="max-w-4xl mx-auto mb-32">
+        <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-4 mb-16">
             <div className="h-px w-12 bg-foreground" />
             <h2
@@ -145,8 +147,6 @@ const About = () => {
           </div>
         </div>
 
-        {/* ── CTA Footer ────────────────────────────────────────── */}
-        <CTA />
       </div>
     </section>
   );

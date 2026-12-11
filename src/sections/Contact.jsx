@@ -37,7 +37,10 @@ const Contact = () => {
   const handleBlur = () => setCurrentAnimation("idle");
 
   return (
-    <section className="relative w-full min-h-screen pt-40 px-8 md:px-24 pb-24 bg-[#F2F2F2]">
+    <section
+      id="contact"
+      data-section
+      className="stack-section relative w-full min-h-screen pt-40 px-8 md:px-24 pb-24 bg-[#F2F2F2]">
       {alert.show && <Alert {...alert} />}
 
       <div className="flex lg:flex-row flex-col gap-16">

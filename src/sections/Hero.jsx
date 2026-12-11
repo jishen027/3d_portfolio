@@ -1,16 +1,12 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
-import { Link } from "react-router-dom";
+import { scrollToSection } from "../lib/scroll";
 import Loader from "../components/Loader";
-import Island from "../models/Island";
 import Plane from "../models/Plane";
 import { useState } from "react";
-import HomeInfo from "../components/HomeInfo";
 import Earth from "../models/Eearth";
-import Sky from "../models/Sky";
-import CTA from "../components/CTA";
 
-const Home = () => {
+const Hero = () => {
   const [isRotating, setIsRotating] = useState(false);
   const [currentStage, setCurrentStage] = useState(1);
 
@@ -28,21 +24,6 @@ const Home = () => {
     return [screenScale, screenPosition];
   };
 
-  const adjustIslandForScreenSize = () => {
-    let screenScale, screenPosition;
-    let rotation = [0.1, 4.7, 0];
-
-    if (window.innerWidth < 768) {
-      screenScale = [0.9, 0.9, 0.9];
-      screenPosition = [0, -6.5, -43];
-    } else {
-      screenScale = [1, 1, 1];
-      screenPosition = [0, -6.5, -43];
-    }
-
-    return [screenScale, screenPosition, rotation];
-  };
-
   const adjustEarthForScreenSize = () => {
     let screenScale, screenPosition;
     let rotation = [0.1, 4.7, 0];
@@ -57,16 +38,16 @@ const Home = () => {
     return [screenScale, screenPosition, rotation];
   };
 
-  const [islandScale, islandPosition, islandRotation] =
-    adjustIslandForScreenSize();
-
   const [planeScale, planePosition] = adjustPlaneForScreenSize();
 
   const [earthScale, earthPosition, earthRotation] = adjustEarthForScreenSize();
 
   return (
-    <div className="w-full bg-surface text-foreground">
-      <section className="w-full h-screen relative overflow-hidden">
+    <section
+      id="home"
+      data-section
+      className="stack-section w-full h-screen relative overflow-hidden bg-surface text-foreground"
+    >
         {/* Subtle background grid overlay */}
         <div
           className="absolute inset-0 z-0 pointer-events-none"
@@ -77,17 +58,6 @@ const Home = () => {
           }}
         />
 
-        {/* HomeInfo — displayed above 3D canvas, centered horizontally near top */}
-        {/* <div className="absolute top-24 md:top-28 left-0 right-0 z-10 flex items-center justify-center pointer-events-none">
-        {currentStage && (
-          <div className="pointer-events-auto">
-            <HomeInfo
-              currentStage={currentStage}
-              setCurrentStage={setCurrentStage}
-            />
-          </div>
-        )}
-      </div> */}
 
         {/* Frame layout — edge-pinned content, center clear for 3D */}
         <div className="absolute inset-0 z-10 pointer-events-none p-4 sm:p-6 md:p-10 flex flex-col justify-between">
@@ -121,12 +91,16 @@ const Home = () => {
                 cloud-native infrastructure on AWS. Refactoring legacy systems
                 into modern, scalable microservices.
               </p>
-              <Link
-                to="/projects"
+              <a
+                href="#projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection("projects");
+                }}
                 className="inline-block px-5 py-2.5 md:px-6 md:py-3 bg-foreground text-surface text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-800 transition-all"
               >
                 See Projects
-              </Link>
+              </a>
             </div>
             <div className="mt-6 md:mt-0 text-right">
               <div
@@ -154,15 +128,6 @@ const Home = () => {
               groundColor="#000000"
               intensity={0.5}
             />
-            {/* <Sky isRotating={isRotating} /> */}
-            {/* <Island
-            position={islandPosition}
-            scale={islandScale}
-            rotation={islandRotation}
-            isRotating={isRotating}
-            setIsRotating={setIsRotating}
-            setCurrentStage={setCurrentStage}
-          /> */}
             <Earth
               position={earthPosition}
               scale={earthScale}
@@ -182,7 +147,7 @@ const Home = () => {
         </Canvas>
 
         {/* Decorative left side element */}
-        <div className="fixed top-1/2 left-6 -translate-y-1/2 hidden lg:flex flex-col items-center opacity-20 pointer-events-none z-20">
+        <div className="absolute top-1/2 left-6 -translate-y-1/2 hidden lg:flex flex-col items-center opacity-20 pointer-events-none z-20">
           <div className="h-24 w-px bg-foreground mb-3" />
           <span
             className="text-[8px] uppercase tracking-widest"
@@ -197,7 +162,7 @@ const Home = () => {
         </div>
 
         {/* Decorative right side element */}
-        <div className="fixed top-1/2 right-6 -translate-y-1/2 hidden lg:flex flex-col items-center opacity-20 pointer-events-none z-20">
+        <div className="absolute top-1/2 right-6 -translate-y-1/2 hidden lg:flex flex-col items-center opacity-20 pointer-events-none z-20">
           <span
             className="text-[8px] uppercase tracking-widest mb-3"
             style={{
@@ -209,14 +174,8 @@ const Home = () => {
           </span>
           <div className="h-24 w-px bg-foreground" />
         </div>
-      </section>
-
-      {/* CTA section below the hero */}
-      <div className="px-8 md:px-24 py-16">
-        <CTA />
-      </div>
-    </div>
+    </section>
   );
 };
 
-export default Home;
+export default Hero;

@@ -1,14 +1,13 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { arrow } from "../assets/icons";
 
 const InfoBox = ({ text, link, btnText }) => (
   <div className="info-box">
     <p className="font-medium sm:text-xl text-center text-foreground">{text}</p>
-    <Link to={link} className="neo-btn">
+    <a href={link} className="neo-btn">
       {btnText}
       <img src={arrow} alt="arrow" className="w-4 h-4 object-contain invert" />
-    </Link>
+    </a>
   </div>
 );
 
@@ -39,21 +38,21 @@ const renderContent = {
   2: (
     <InfoBox
       text="Worked with many companies and picked up many skills along the way"
-      link="/about"
+      link="#about"
       btnText="Learn More"
     />
   ),
   3: (
     <InfoBox
       text="Built many projects and learned many things along the way"
-      link="/projects"
+      link="#projects"
       btnText="Check Them Out"
     />
   ),
   4: (
     <InfoBox
       text="Want to work together? Let's get in touch"
-      link="/contact"
+      link="#contact"
       btnText="Contact Me"
     />
   ),

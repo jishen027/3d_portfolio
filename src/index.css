@@ -208,8 +208,9 @@ body:has(.card[data-color="green"]:hover) {
   z-index: 50;
 }
 
-/* Soft shadow so the entering card reads as a separate sheet. */
-.stack-panel + .stack-panel > .stack-section {
+/* Soft shadow so an entering card reads as a separate sheet. */
+.stack-panel[data-transition="stack"] > .stack-section,
+.stack-panel[data-transition="skew"] > .stack-section {
   box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.18);
 }
 

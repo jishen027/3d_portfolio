@@ -59,12 +59,13 @@ const App = () => {
     <>
       <Navbar active={active} />
       <main ref={containerRef}>
-        {/* Each panel wraps one section so the pin and the scale/dim tween
-            act on different elements. */}
+        {/* Each panel wraps one section so the pin and the section's own
+            tween act on different elements. data-transition picks how the
+            panel enters (see useStackedSections). */}
         <div data-panel className="stack-panel"><Hero /></div>
-        <div data-panel className="stack-panel"><About /></div>
-        <div data-panel className="stack-panel"><Projects /></div>
-        <div data-panel className="stack-panel"><Contact /></div>
+        <div data-panel data-transition="stack" className="stack-panel"><About /></div>
+        <div data-panel data-transition="circle" className="stack-panel"><Projects /></div>
+        <div data-panel data-transition="skew" className="stack-panel"><Contact /></div>
       </main>
     </>
   );

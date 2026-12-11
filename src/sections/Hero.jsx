@@ -125,6 +125,10 @@ const Hero = () => {
           }`}
           camera={{ near: 0.1, far: 1000 }}
           frameloop={inView ? "always" : "never"}
+          // Measure with offsetWidth/Height: the section is scaled and skewed
+          // during transitions, and getBoundingClientRect would resize the
+          // canvas (and shift the camera) every frame.
+          resize={{ offsetSize: true, scroll: false }}
           // Vertical swipes scroll the page; horizontal drags spin the globe.
           style={{ position: "absolute", touchAction: "pan-y" }}
         >

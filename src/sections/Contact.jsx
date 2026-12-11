@@ -147,6 +147,8 @@ const Contact = () => {
           {mounted && (
           <Canvas
             frameloop={visible ? "always" : "never"}
+            // offsetWidth/Height ignore the transition transforms (see Hero).
+            resize={{ offsetSize: true, scroll: false }}
             camera={{
               position: [0, 0, 5],
               fov: 75,

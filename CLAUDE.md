@@ -9,26 +9,39 @@ npm run dev       # Start dev server at http://localhost:5173/
 npm run build     # Production build to ./dist
 npm run preview   # Preview the production build locally
 npm run lint      # ESLint with zero warnings allowed
+npm test          # node --test unit tests for pure helpers in src/lib
 ```
 
-There are no tests in this project.
+Only the pure helpers in `src/lib` have unit tests. UI behaviour (scrolling, transitions, deep links) was verified with Playwright against a local build; there is no browser test suite in the repo.
 
 ## Architecture
 
-Single-page React portfolio deployed to GitHub Pages at the custom domain `portfolio.promptnotfound.com` (root path `/`, see `public/CNAME`). CI (`/.github/workflows/node.js.yml`) builds and deploys automatically on push to `main`.
+Single-page React portfolio deployed to GitHub Pages at the custom domain `portfolio.promptnotfound.com` (root path `/`, see `public/CNAME`). CI (`/.github/workflows/node.js.yml`) runs on push to `main` or `dev` and always deploys both: `main` at `/`, `dev` at `/dev/` (preview, built with `BASE_PATH=/dev/`). Work on `dev`, check the preview, then merge to `main`.
 
-### Page & routing structure
+### Page structure (one page, no router)
 
-`src/App.jsx` sets up React Router v6 with four routes rendered inside a fixed `<Navbar>`:
+`src/App.jsx` renders a fixed `<Navbar>` and one `<main>` holding four sections, each wrapped in a `[data-panel]` div:
 
-| Route | Page | Visual style |
+| Section id | Component | Content |
 |---|---|---|
-| `/` | `Home` | Dark (`bg-surface`) — full-screen 3D canvas |
-| `/about` | `About` | Dark — skills grid + experience timeline |
-| `/projects` | `Projects` | Light (`bg-[#F2F2F2]`) — project cards grid |
-| `/contact` | `Contact` | Light — contact form + 3D fox |
+| `#home` | `sections/Hero` | Full-screen Earth + Plane canvas, hero copy |
+| `#about` | `sections/About` | Profile, skills grid, experience timeline (tall) |
+| `#projects` | `sections/Projects` | Project cards grid (tall) |
+| `#contact` | `sections/Contact` | Contact form + 3D fox, then the single CTA footer |
 
-Pages are barrel-exported from `src/pages/index.js`. All content data (skills, experiences, projects, socialLinks) lives in `src/constants/index.js`; edit that file to update portfolio content.
+All content data (skills, experiences, projects, socialLinks) lives in `src/constants/index.js`. Section ids, labels and their legacy paths are in `src/lib/sections.js`.
+
+### Scrolling and motion (GSAP)
+
+- `src/lib/scroll.js`: Lenis smooth scrolling driven by `gsap.ticker` (feeds `ScrollTrigger.update`); `scrollToSection(id, {immediate})` is what the navbar and buttons call. Measures the `pin-spacer`, not the panel, because a pinned panel is `position: fixed`.
+- `src/hooks/useStackedSections.js`: stacked-card transitions. A panel pins when its bottom reaches the viewport bottom (`pinSpacing: false`); its section scales down (0.92 desktop / 0.96 mobile) and dims (`--dim` CSS var → `::after` overlay) while the next panel slides over with 32px top corners. Also reports the active section.
+- `src/hooks/useReveal.js`: `[data-reveal-title]` titles split into words (SplitText, masked slide-up); `[data-reveal]` elements fade/rise in via `ScrollTrigger.batch`. Words inside a `bg-clip-text` gradient span get the gradient classes copied onto them.
+- Everything is disabled under `prefers-reduced-motion: reduce` (no Lenis, no pins, content visible).
+- To animate new content, add `data-reveal` / `data-reveal-title`; don't add `position: fixed` inside a section (sections get transformed).
+
+### Deep links
+
+`public/404.html` redirects unknown paths to `index.html` (keeping the `/dev` segment for the preview). On load, `App.jsx` resolves `/about`, `/projects`, `/contact` or `#hash` with `sectionFromLocation`, jumps there, and resets the URL to the base path.
 
 ### 3D models
 
@@ -38,13 +51,14 @@ Key interaction patterns shared across models:
 - Pointer events (drag-to-rotate) are registered on `gl.domElement` inside `useEffect`, not on the mesh directly.
 - `useFrame` drives per-frame animation: continuous self-rotation, inertia with `dampingFactor = 0.95`, and cursor-attraction (mouse position normalized to −1…+1, then smoothly lerped toward the cursor).
 - `Earth` and `Plane` both implement cursor-attraction — the model floats toward the cursor relative to a captured `basePosition`.
-- `Island` and `Earth` emit `setCurrentStage(1–4 | null)` by mapping `normalizedRotation` ranges, used to show contextual info cards.
+- `Island` and `Earth` emit `setCurrentStage(1–4 | null)` by mapping `normalizedRotation` ranges (the info cards that used this are currently disabled; `Island`, `Sky`, `Bird` are unused).
+- The hero canvas pauses (`frameloop="never"`) when scrolled out of view; the Contact fox canvas mounts only when Contact is within a screen. The hero canvas uses `touch-action: pan-y` so swipes scroll the page.
 - `Fox` uses `useAnimations` with named clips (`"idle"`, `"walk"`, `"hit"`) controlled by a `currentAnimation` prop from `Contact.jsx`.
 
 ### Styling system
 
-Tailwind v3 with two semantic color tokens defined in `tailwind.config.js` (or via CSS):
-- `bg-surface` / `text-foreground` — dark theme (Home, About)
+Tailwind v3 with two semantic color tokens defined in `tailwind.config.js`:
+- `surface` = `#F2F2F2` (light background of every section), `foreground` = `#1A1A1A` (text)
 - `bg-foreground` / `text-surface` — inverted (buttons)
 
 Primary font is **Work Sans**; monospace decorative labels use **IBM Plex Mono** applied via inline `style={{ fontFamily: "'IBM Plex Mono', monospace" }}`. Utility classes like `.header`, `.info-box`, `.neo-btn`, `.cta` are defined in `src/index.css`.
@@ -55,4 +69,4 @@ Primary font is **Work Sans**; monospace decorative labels use **IBM Plex Mono**
 
 ### Analytics
 
-`App.jsx` includes a `MatomoTracker` component (placed inside `<Router>`) that calls `window._paq` on every route change. The Matomo script itself is injected via `index.html`.
+The Matomo script is injected via `index.html` (skipped on `/dev/`). `src/lib/analytics.js` `trackSection(id)` sends one virtual page view per section the first time it becomes active, using the old paths (`/`, `/about`, `/projects`, `/contact`). The preview build never tracks.

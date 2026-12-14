@@ -63,6 +63,9 @@ const App = () => {
             tween act on different elements. data-transition picks how the
             panel enters (see useStackedSections). */}
         <div data-panel className="stack-panel"><Hero /></div>
+        {/* The Hero holds still here while its 3D plays (height set by
+            useStackedSections; 0 under reduced motion). */}
+        <div data-hold aria-hidden="true" />
         <div data-panel data-transition="stack" className="stack-panel"><About /></div>
         <div data-panel data-transition="wipe" className="stack-panel"><Projects /></div>
         <div data-panel data-transition="skew" className="stack-panel"><Contact /></div>

@@ -10,9 +10,16 @@ const mod = (a) => ((a % TAU) + TAU) % TAU;
 // camera (+z) and π/2 to the right (+x), so a heading is atan2(dx, dz).
 const headingOf = (v) => Math.atan2(v.x, v.z);
 
-// Home → About is done by this fraction of the transition: after that the
-// Hero is mostly covered by About.
-const DEPART_BY = 0.6;
+/**
+ * Screens of scrolling, at the end of the Hero, during which the page holds
+ * still and only the 3D moves (the plane flies half way round) before About
+ * starts to slide in. Home → About progress spans the hold plus one screen.
+ */
+export const HOLD = 0.6;
+
+// The plane is behind the globe by the time About covers most of the Hero
+// (0.6 of the slide-in); half way round at the end of the hold.
+const DEPART_BY = (HOLD + 0.6) / (HOLD + 1);
 const CAMERA_Z = 5; // the Hero canvas's default camera
 // How much of the perspective shrink to keep (1 = full "near big, far small",
 // 0 = constant size). Farther still looks a little smaller.
@@ -30,7 +37,11 @@ export const earthSpin = (p) => 0.04 * clamp01(p / DEPART_BY);
  * other side to the front (π → 2π), so it never flies backwards.
  */
 export function orbitTarget(p, direction = 1) {
-  const s = smooth(clamp01(p / DEPART_BY));
+  // Remap time so the midpoint (beside the globe) lands exactly at the end of
+  // the hold, then ease the whole trip; it never stops half way.
+  const t = clamp01(p / DEPART_BY);
+  const mid = HOLD / (HOLD + 1) / DEPART_BY;
+  const s = smooth(t < mid ? (0.5 * t) / mid : 0.5 + (0.5 * (t - mid)) / (1 - mid));
   return direction < 0 ? TAU - Math.PI * s : Math.PI * s;
 }
 

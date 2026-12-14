@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orbitTarget, stepOrbit, orbitPose, earthSpin, foxEntry, FOX_START, FOX_STRIDE, foxWalkTime } from "./reactions.js";
+import { orbitTarget, stepOrbit, orbitPose, earthSpin, foxEntry, FOX_START, FOX_STRIDE, foxWalkTime, HOLD } from "./reactions.js";
 
 const TAU = 2 * Math.PI;
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
@@ -12,14 +12,31 @@ const angDist = (a, b) => { const d = mod(a - b); return Math.min(d, TAU - d); }
 const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16, tilt: 0 };
 const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 12.8, reach: 1.62 };
 
-test("orbitTarget: front at the top, back after Home→About (by 60%)", () => {
+// Home → About progress runs over the hold (HOLD screens, page still) plus
+// the one screen in which About slides in.
+const atHoldEnd = HOLD / (HOLD + 1);
+const atCovered = (HOLD + 0.6) / (HOLD + 1); // About covers most of the Hero by then
+
+test("orbitTarget: half way round (beside the globe) by the end of the hold", () => {
+  assert.ok(HOLD >= 0.4 && HOLD <= 1, `hold of ${HOLD} screens`);
   near(orbitTarget(0, 1), 0);
-  near(orbitTarget(0.6, 1), Math.PI);
+  near(orbitTarget(atHoldEnd, 1), Math.PI / 2, 1e-9);
+});
+
+test("orbitTarget: behind the globe before About covers the Hero", () => {
+  near(orbitTarget(atCovered, 1), Math.PI, 1e-9);
   near(orbitTarget(1, 1), Math.PI);
   // scrolling back up aims for the front the other way round (π → 2π)
   near(orbitTarget(1, -1), Math.PI);
   near(orbitTarget(0.3, -1), TAU - orbitTarget(0.3, 1));
   near(mod(orbitTarget(0, -1)), 0);
+});
+
+test("orbitTarget keeps moving through the end of the hold (no stop beside the globe)", () => {
+  const d = 0.01;
+  const before = orbitTarget(atHoldEnd, 1) - orbitTarget(atHoldEnd - d, 1);
+  const after = orbitTarget(atHoldEnd + d, 1) - orbitTarget(atHoldEnd, 1);
+  assert.ok(before > 0.02 && after > 0.02, `speed around the hold's end: ${before}, ${after}`);
 });
 
 test("stepOrbit only ever moves forward", () => {

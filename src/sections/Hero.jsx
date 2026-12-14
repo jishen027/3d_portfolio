@@ -13,10 +13,13 @@ const Hero = () => {
   // Stop rendering the 3D scene once the hero has scrolled out of view.
   const inView = useInView(sectionRef);
   // Home → About: the models react while About slides in.
+  // Runs from the start of the hold (the Hero holding still) until About
+  // reaches the top.
   const departureRef = useScrollProgress(
-    () => document.getElementById("about")?.closest("[data-panel]"),
+    () => document.querySelector("[data-hold]"),
     "top bottom",
-    "top top"
+    "top top",
+    () => document.getElementById("about")?.closest("[data-panel]")
   );
   const [isRotating, setIsRotating] = useState(false);
   const [currentStage, setCurrentStage] = useState(1);

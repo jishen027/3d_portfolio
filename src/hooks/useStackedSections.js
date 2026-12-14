@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { HOLD } from "../lib/reactions";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -89,19 +90,25 @@ export default function useStackedSections(containerRef, onActive) {
             if (i > 0) enter(panel.dataset.transition, section, panel, v);
             if (!next) return;
 
+            // A [data-hold] spacer right after a panel keeps it still for HOLD
+            // screens (only its 3D moves) before the next panel slides in.
+            const hold = panel.nextElementSibling?.hasAttribute("data-hold") ? HOLD : 0;
+            if (hold) gsap.set(panel.nextElementSibling, { height: `${hold * 100}vh` });
+
             gsap
               .timeline({
                 scrollTrigger: {
                   trigger: panel,
                   start: "bottom bottom",
-                  end: "+=100%",
+                  end: `+=${(1 + hold) * 100}%`,
                   pin: true,
                   pinSpacing: false,
                   scrub: true,
                   invalidateOnRefresh: true,
                 },
               })
-              .to(section, leave(next.dataset.transition, section, v), 0);
+              .to(section, { ...leave(next.dataset.transition, section, v), duration: 1 }, hold);
+            // (the timeline's first `hold` of duration is the still part)
           });
         }
       );

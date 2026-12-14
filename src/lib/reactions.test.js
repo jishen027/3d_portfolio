@@ -7,10 +7,12 @@ const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ $
 const mod = (a) => ((a % TAU) + TAU) % TAU;
 const angDist = (a, b) => { const d = mod(a - b); return Math.min(d, TAU - d); };
 
-// Hero placements (camera at z = 5): desktop plane [0,-2,-4] scale 2, globe
-// [0,-6.5,-43] radius ≈ 16; mobile plane [0,-1,-2] scale 1, globe radius ≈ 12.8.
-const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16, tilt: 0 };
-const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 12.8, reach: 1.62 };
+// Hero placements (camera at z = 5), with sizes measured in the browser: the
+// globe's radius is 9.25 × its scale, the plane's (wingtips, with its centre offset) ≈0.85 × its scale.
+// Desktop: plane [0,-2,-4] scale 2, globe [0,-6.5,-43] scale 2.5;
+// mobile: plane [0,-1,-2] scale 1, globe scale 2.
+const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 9.25 * 2.5, planeRadius: 0.85 * 2 };
+const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 9.25 * 2, planeRadius: 0.85 * 1 };
 
 // Home → About progress runs over the hold (HOLD screens, page still) plus
 // the one screen in which About slides in.
@@ -113,24 +115,33 @@ test("orbitPose flies round the equator", () => {
   }
 });
 
-test("orbitPose clears the globe and stays on screen (desktop and mobile)", () => {
-  const half = (aspect) => Math.tan((75 * Math.PI) / 360) * aspect;
-  for (const [scene, aspect] of [[desktop, 1.6], [mobile, 0.46]]) {
-    for (let i = 0; i <= 64; i++) {
-      const th = (i / 64) * TAU;
+test("orbitPose never touches the globe (plane's own size included)", () => {
+  for (const scene of [desktop, mobile]) {
+    for (let i = 0; i <= 256; i++) {
+      const th = (i / 256) * TAU;
       const q = orbitPose(th, scene);
       const d = Math.hypot(q.x - scene.earth.x, q.y - scene.earth.y, q.z - scene.earth.z);
-      assert.ok(d > scene.earthRadius * 1.15, `too close to the globe at ${th}`);
-      const behind = Math.cos(th) < -0.3; // hidden behind the globe anyway
-      // its centre stays on screen (on a portrait phone a wingtip may brush the edge)
-      if (!behind) assert.ok(Math.abs(q.x) / (5 - q.z) < half(aspect) * 0.97, `off screen sideways at ${th}`);
+      // plane's world radius grows with its scale; keep a 5% gap plus room for
+      // the globe's and plane's cursor drift (≈1 unit)
+      const needed = scene.earthRadius * 1.05 + scene.planeRadius * q.size + 1;
+      assert.ok(d > needed, `touches the globe at θ=${th.toFixed(2)}: ${d.toFixed(1)} < ${needed.toFixed(1)}`);
     }
   }
 });
 
-test("orbitPose heading: away from the camera as it leaves, continuous all the way round", () => {
-  const leaving = orbitPose(0.05, desktop).heading;
-  assert.ok(Math.abs(mod(leaving) - Math.PI) < 0.3, `leaves heading away, got ${leaving}`);
+test("orbitPose stays on screen on desktop (until it is behind the globe)", () => {
+  const half = Math.tan((75 * Math.PI) / 360) * 1.6;
+  for (let i = 0; i <= 64; i++) {
+    const th = (i / 64) * TAU;
+    if (Math.cos(th) < -0.3) continue;
+    const q = orbitPose(th, desktop);
+    assert.ok(Math.abs(q.x) / (5 - q.z) < half * 0.92, `off screen at ${th.toFixed(2)}`);
+  }
+});
+
+test("orbitPose heading: right-and-away as it leaves, continuous all the way round", () => {
+  const leaving = mod(orbitPose(0.05, desktop).heading);
+  assert.ok(leaving > Math.PI / 2 && leaving < Math.PI, `leaves between right (π/2) and away (π), got ${leaving}`);
   let prev = orbitPose(0.01, desktop).heading;
   for (let i = 1; i <= 200; i++) {
     const h = orbitPose(0.01 + (i / 200) * (TAU - 0.02), desktop).heading;

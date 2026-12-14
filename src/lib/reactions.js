@@ -57,32 +57,47 @@ export function stepOrbit(theta, target, dt) {
   return theta + Math.min(ahead * Math.min(1, 6 * dt), MAX_SPEED * dt);
 }
 
+// Orbit shape: sideways reach ∝ sin θ · (1 − cos θ)^SWING_SHAPE. Above 0 the
+// plane first moves away from the camera before swinging out (near the camera
+// any sideways move throws it off screen); kept small so it doesn't cut close
+// past the front of the globe.
+const SWING_SHAPE = 0.25;
+const SWING_PEAK = (() => {
+  let m = 0;
+  for (let i = 0; i <= 400; i++) {
+    const t = (i / 400) * Math.PI;
+    m = Math.max(m, Math.sin(t) * (1 - Math.cos(t)) ** SWING_SHAPE);
+  }
+  return m;
+})();
+
 /**
  * Where the plane is at orbit angle θ. `scene`: { plane, earth, earthRadius,
- * reach } — the Hero's world positions, the globe's radius, and how far out
- * the orbit swings in globe radii (default 2.4; narrower on portrait phones,
- * where the globe nearly fills the width). The orbit runs round the equator:
- * out to the right and behind on the way down, back via the left.
+ * planeRadius, reach } — the Hero's world positions, the globe's radius and
+ * the plane's (measured: 9.25 and ≈0.85 × their scales), and how far out the
+ * orbit swings in globe radii (default 1.75: clear of the globe with the
+ * plane's wings, and on screen on desktop; on a phone the globe is wider than
+ * the screen, so the plane passes beyond the edges at the sides).
+ * The orbit runs round the equator: out to the right and behind on the way
+ * down, back via the left.
  * Returns position, `size` (scale factor: the on-screen size shrinks only a
  * little with distance), `heading` (continuous, along the direction of
  * travel) and `attract` (cursor attraction, only near the front).
  */
 export function orbitPose(theta, scene) {
   const { plane, earth, earthRadius } = scene;
-  const across = (earthRadius * (scene.reach ?? 2.4)) / 1.3; // side() peaks at ≈1.3
+  const across = (earthRadius * (scene.reach ?? 1.75)) / SWING_PEAK;
   const depth = plane.z - earth.z; // front of the orbit is the Hero spot
   const s = Math.sin(theta);
   const c = Math.cos(theta);
-  // Sideways reach grows with distance from the front (× (1 − cos θ)): it
-  // first flies away into the scene, then swings round the globe. Near the
-  // camera any sideways move would throw it off a narrow screen.
-  const side = s * (1 - c);
-  const dSide = c * (1 - c) + s * s;
+  const away = 1 - c;
+  const side = s * away ** SWING_SHAPE;
+  const dSide = away < 1e-9 ? 0 : c * away ** SWING_SHAPE + SWING_SHAPE * s * s * away ** (SWING_SHAPE - 1);
 
   const pos = {
     x: earth.x + across * side,
     // At the Hero spot's height in front, the globe's equator elsewhere.
-    y: plane.y + (earth.y - plane.y) * Math.min(1, 1 - c),
+    y: plane.y + (earth.y - plane.y) * Math.min(1, away),
     z: earth.z + depth * c,
   };
   const tangent = { x: across * dSide, z: -depth * s };

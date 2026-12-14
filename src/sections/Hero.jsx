@@ -169,11 +169,10 @@ const Hero = () => {
               departureScene={{
                 plane: { x: planePosition[0], y: planePosition[1], z: planePosition[2] },
                 earth: { x: earthPosition[0], y: earthPosition[1], z: earthPosition[2] },
-                // the globe model is ~6.4 units in radius at scale 1
-                earthRadius: 6.4 * earthScale[0],
-                // portrait phones: the globe nearly fills the width, so the
-                // orbit hugs it more closely
-                reach: window.innerWidth < 768 ? 1.62 : 2.4,
+                // measured from the models' vertices: globe radius 9.25 and
+                // plane (wingtips, centre offset) ≈0.85 per unit of scale
+                earthRadius: 9.25 * earthScale[0],
+                planeRadius: 0.85 * planeScale[0],
               }}
             />
           </Suspense>

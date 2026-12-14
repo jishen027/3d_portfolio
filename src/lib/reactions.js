@@ -14,6 +14,9 @@ const headingOf = (v) => Math.atan2(v.x, v.z);
 // Hero is mostly covered by About.
 const DEPART_BY = 0.6;
 const CAMERA_Z = 5; // the Hero canvas's default camera
+// How much of the perspective shrink to keep (1 = full "near big, far small",
+// 0 = constant size). Farther still looks a little smaller.
+const PERSPECTIVE = 0.15;
 
 /** Extra globe spin per frame during Home → About. */
 export const earthSpin = (p) => 0.04 * clamp01(p / DEPART_BY);
@@ -45,19 +48,18 @@ export function stepOrbit(theta, target, dt) {
 
 /**
  * Where the plane is at orbit angle θ. `scene`: { plane, earth, earthRadius,
- * tilt } — the Hero's world positions, the globe's radius, and the orbit's
- * tilt from horizontal (0 on wide screens: out right, back via the left;
- * steeper on portrait phones, where there is no room beside the globe).
- * Returns position, `size` (scale factor that keeps its on-screen size
- * constant), `heading` (continuous, along the direction of travel) and
- * `attract` (cursor attraction, only near the front).
+ * reach } — the Hero's world positions, the globe's radius, and how far out
+ * the orbit swings in globe radii (default 2.4; narrower on portrait phones,
+ * where the globe nearly fills the width). The orbit runs round the equator:
+ * out to the right and behind on the way down, back via the left.
+ * Returns position, `size` (scale factor: the on-screen size shrinks only a
+ * little with distance), `heading` (continuous, along the direction of
+ * travel) and `attract` (cursor attraction, only near the front).
  */
 export function orbitPose(theta, scene) {
   const { plane, earth, earthRadius } = scene;
-  const across = (earthRadius * 2.4) / 1.3; // side() peaks at ≈1.3; clears the globe with the plane's wings
+  const across = (earthRadius * (scene.reach ?? 2.4)) / 1.3; // side() peaks at ≈1.3
   const depth = plane.z - earth.z; // front of the orbit is the Hero spot
-  const ux = Math.cos(scene.tilt ?? 0);
-  const uy = Math.sin(scene.tilt ?? 0);
   const s = Math.sin(theta);
   const c = Math.cos(theta);
   // Sideways reach grows with distance from the front (× (1 − cos θ)): it
@@ -67,26 +69,38 @@ export function orbitPose(theta, scene) {
   const dSide = c * (1 - c) + s * s;
 
   const pos = {
-    x: earth.x + across * side * ux,
-    // Centre the orbit's height on the plane at the front, on the globe behind.
-    y: plane.y + (earth.y - plane.y) * ((1 - c) / 2) + across * side * uy,
+    x: earth.x + across * side,
+    // At the Hero spot's height in front, the globe's equator elsewhere.
+    y: plane.y + (earth.y - plane.y) * Math.min(1, 1 - c),
     z: earth.z + depth * c,
   };
-  const tangent = { x: across * dSide * ux, z: -depth * s };
+  const tangent = { x: across * dSide, z: -depth * s };
   let heading = headingOf(tangent);
   // Unwrap to stay continuous as θ keeps growing (one turn per orbit).
   heading += TAU * Math.round((theta + Math.PI - heading) / TAU);
 
   return {
     ...pos,
-    size: (CAMERA_Z - pos.z) / (CAMERA_Z - plane.z),
+    size: ((CAMERA_Z - pos.z) / (CAMERA_Z - plane.z)) ** (1 - PERSPECTIVE),
     heading,
     attract: Math.max(0, c) ** 2,
   };
 }
 
-/** Where the fox starts its walk, relative to its spot (far back right). */
-export const FOX_START = { x: 9, z: -14 };
+/** Where the fox starts its walk, relative to its spot (back right). */
+export const FOX_START = { x: 10, z: -7 };
+
+/**
+ * World distance the fox covers in one cycle of its `walk` clip. Tuned in the
+ * browser by minimising how far a planted foot slides (1.8 was best; the
+ * clip's own feet don't plant cleanly, so some slide remains). Driving the
+ * clip by distance walked keeps the steps in time with the movement.
+ */
+export const FOX_STRIDE = 1.8;
+
+/** Walk-clip time for a total distance walked, so steps match the ground. */
+export const foxWalkTime = (distance, duration) =>
+  (((distance / FOX_STRIDE) % 1) + 1) % 1 * duration;
 
 /**
  * Fox walk-in: from far back right diagonally forward to its spot.

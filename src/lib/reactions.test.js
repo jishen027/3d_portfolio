@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orbitTarget, stepOrbit, orbitPose, earthSpin, foxEntry, FOX_START } from "./reactions.js";
+import { orbitTarget, stepOrbit, orbitPose, earthSpin, foxEntry, FOX_START, FOX_STRIDE, foxWalkTime } from "./reactions.js";
 
 const TAU = 2 * Math.PI;
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
@@ -10,7 +10,7 @@ const angDist = (a, b) => { const d = mod(a - b); return Math.min(d, TAU - d); }
 // Hero placements (camera at z = 5): desktop plane [0,-2,-4] scale 2, globe
 // [0,-6.5,-43] radius ≈ 16; mobile plane [0,-1,-2] scale 1, globe radius ≈ 12.8.
 const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16, tilt: 0 };
-const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 12.8, tilt: 1.1 };
+const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 12.8, reach: 1.62 };
 
 test("orbitTarget: front at the top, back after Home→About (by 60%)", () => {
   near(orbitTarget(0, 1), 0);
@@ -71,11 +71,28 @@ test("orbitPose: front is the Hero spot, back is hidden behind the globe", () =>
   near(b.attract, 0);
 });
 
-test("orbitPose keeps the plane's on-screen size constant", () => {
-  for (const th of [0, 0.7, 1.6, 2.5, Math.PI, 4.2, 5.5]) {
-    const q = orbitPose(th, desktop);
-    // world scale × (distance at the front / distance now) == 1
-    near((q.size * (5 - desktop.plane.z)) / (5 - q.z), 1, 1e-9);
+test("orbitPose: farther looks a little smaller, never much smaller", () => {
+  for (const scene of [desktop, mobile]) {
+    let min = 1;
+    for (let i = 0; i <= 64; i++) {
+      const q = orbitPose((i / 64) * TAU, scene);
+      // on-screen size relative to the Hero spot
+      const apparent = (q.size * (5 - scene.plane.z)) / (5 - q.z);
+      assert.ok(apparent <= 1 + 1e-9, "never bigger than at the front");
+      min = Math.min(min, apparent);
+    }
+    assert.ok(min > 0.6 && min < 0.85, `shrinks a little (to ${min.toFixed(2)})`);
+  }
+});
+
+test("orbitPose flies round the equator", () => {
+  for (const scene of [desktop, mobile]) {
+    for (let i = 0; i <= 64; i++) {
+      const th = (i / 64) * TAU;
+      if (Math.cos(th) > 0.5) continue; // near the front it rises to the Hero spot
+      const q = orbitPose(th, scene);
+      assert.ok(Math.abs(q.y - scene.earth.y) < scene.earthRadius * 0.25, `off the equator at ${th.toFixed(2)}`);
+    }
   }
 });
 
@@ -86,9 +103,10 @@ test("orbitPose clears the globe and stays on screen (desktop and mobile)", () =
       const th = (i / 64) * TAU;
       const q = orbitPose(th, scene);
       const d = Math.hypot(q.x - scene.earth.x, q.y - scene.earth.y, q.z - scene.earth.z);
-      assert.ok(d > scene.earthRadius * 1.3, `too close to the globe at ${th}`);
+      assert.ok(d > scene.earthRadius * 1.15, `too close to the globe at ${th}`);
       const behind = Math.cos(th) < -0.3; // hidden behind the globe anyway
-      if (!behind) assert.ok(Math.abs(q.x) / (5 - q.z) < half(aspect) * 0.9, `off screen sideways at ${th}`);
+      // its centre stays on screen (on a portrait phone a wingtip may brush the edge)
+      if (!behind) assert.ok(Math.abs(q.x) / (5 - q.z) < half(aspect) * 0.97, `off screen sideways at ${th}`);
     }
   }
 });
@@ -107,6 +125,19 @@ test("orbitPose heading: away from the camera as it leaves, continuous all the w
 test("earthSpin speeds up the globe during Home→About", () => {
   near(earthSpin(0), 0);
   assert.ok(earthSpin(1) > 0.02);
+});
+
+test("foxEntry: a long walk without a big jump in size", () => {
+  const len = Math.hypot(FOX_START.x, FOX_START.z);
+  assert.ok(len > 11, `long walk (${len.toFixed(1)})`);
+  assert.ok((5 - FOX_START.z) / 5 < 2.6, "starts at most ~2.5× farther than its spot");
+});
+
+test("foxWalkTime keeps the feet in step with the distance walked", () => {
+  const dur = 2.5;
+  near(foxWalkTime(0, dur), 0);
+  near(foxWalkTime(FOX_STRIDE / 2, dur), dur / 2);
+  near(foxWalkTime(FOX_STRIDE * 3 + FOX_STRIDE / 4, dur), dur / 4, 1e-9);
 });
 
 test("foxEntry walks a long diagonal from the far back right to its spot", () => {

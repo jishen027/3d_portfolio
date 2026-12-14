@@ -168,8 +168,9 @@ const Hero = () => {
                 earth: { x: earthPosition[0], y: earthPosition[1], z: earthPosition[2] },
                 // the globe model is ~6.4 units in radius at scale 1
                 earthRadius: 6.4 * earthScale[0],
-                // portrait phones: no room beside the globe, tilt the orbit
-                tilt: window.innerWidth < 768 ? 1.1 : 0,
+                // portrait phones: the globe nearly fills the width, so the
+                // orbit hugs it more closely
+                reach: window.innerWidth < 768 ? 1.62 : 2.4,
               }}
             />
           </Suspense>

@@ -8,7 +8,7 @@ Title: Fox
 
 import React, { useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { foxEntry } from "../lib/reactions";
+import { foxEntry, foxWalkTime } from "../lib/reactions";
 import { useGLTF, useAnimations } from "@react-three/drei";
 
 import foxScene from "../assets/3d/fox.glb";
@@ -22,6 +22,9 @@ const Fox = ({ currentAnimation, entryRef, onAnimChange, ...props }) => {
 
   const playing = useRef(null);
   const base = useRef(null);
+  // Distance walked along the entry path (both ways), which drives the steps.
+  const walked = useRef(0);
+  const lastDistance = useRef(null);
 
   const play = (name) => {
     if (playing.current === name || !actions[name]) return;
@@ -48,10 +51,22 @@ const Fox = ({ currentAnimation, entryRef, onAnimChange, ...props }) => {
     const e = foxEntry(entryRef.current.progress, entryRef.current.direction);
     group.current.position.x = base.current.x + e.x;
     group.current.position.z = base.current.z + e.z;
+
+    const distance = Math.hypot(e.x, e.z);
+    if (lastDistance.current !== null) walked.current += Math.abs(distance - lastDistance.current);
+    lastDistance.current = distance;
     // Face the way it walks (towards its spot, or back into the distance).
     const targetRy = e.walking ? e.heading : base.current.ry;
     group.current.rotation.y += (targetRy - group.current.rotation.y) * Math.min(1, 8 * delta);
     play(e.walking ? "walk" : currentAnimation);
+
+    // While walking in or out, set the walk clip by distance walked, so the
+    // steps match the ground speed (no sliding); otherwise it plays normally.
+    const walk = actions.walk;
+    if (walk) {
+      walk.paused = e.walking;
+      if (e.walking) walk.time = foxWalkTime(walked.current, walk.getClip().duration);
+    }
   });
 
   return (

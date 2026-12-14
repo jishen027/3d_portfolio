@@ -1,12 +1,10 @@
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import FlightLayer from "./components/FlightLayer";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Navbar from "./components/Navbar";
-import useFlight, { createFlight } from "./hooks/useFlight";
 import useReveal from "./hooks/useReveal";
 import useStackedSections from "./hooks/useStackedSections";
 import { trackSection } from "./lib/analytics";
-import { initSmoothScroll, prefersReducedMotion, scrollToSection } from "./lib/scroll";
+import { initSmoothScroll, scrollToSection } from "./lib/scroll";
 import { sectionFromLocation } from "./lib/sections";
 import { About, Contact, Hero, Projects } from "./sections";
 
@@ -26,11 +24,6 @@ const App = () => {
 
   useEffect(() => initSmoothScroll(), []);
   useStackedSections(containerRef, onActive);
-
-  // The plane that flies between sections (off under reduced motion).
-  const flight = useMemo(createFlight, []);
-  const [flying] = useState(() => !prefersReducedMotion());
-  useFlight(containerRef, flight, flying);
 
   // Old routes (/about, /dev/projects, #contact) open at that section.
   useEffect(() => {
@@ -65,7 +58,6 @@ const App = () => {
   return (
     <>
       <Navbar active={active} />
-      {flying && <FlightLayer flight={flight} />}
       <main ref={containerRef}>
         {/* Each panel wraps one section so the pin and the section's own
             tween act on different elements. data-transition picks how the

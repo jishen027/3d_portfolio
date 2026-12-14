@@ -24,7 +24,7 @@ Single-page React portfolio deployed to GitHub Pages at the custom domain `portf
 
 | Section id | Component | Content |
 |---|---|---|
-| `#home` | `sections/Hero` | Full-screen Earth canvas, hero copy (the plane flies in `FlightLayer`) |
+| `#home` | `sections/Hero` | Full-screen Earth + Plane canvas, hero copy |
 | `#about` | `sections/About` | Profile, skills grid, experience timeline (tall) |
 | `#projects` | `sections/Projects` | Project cards grid (tall) |
 | `#contact` | `sections/Contact` | Contact form + 3D fox, then the single CTA footer |
@@ -36,8 +36,7 @@ All content data (skills, experiences, projects, socialLinks) lives in `src/cons
 - `src/lib/scroll.js`: Lenis smooth scrolling driven by `gsap.ticker` (feeds `ScrollTrigger.update`); `scrollToSection(id, {immediate})` is what the navbar and buttons call. Measures the `pin-spacer`, not the panel, because a pinned panel is `position: fixed`.
 - `src/hooks/useStackedSections.js`: section transitions. A panel pins when its bottom reaches the viewport bottom (`pinSpacing: false`) while the next panel scrolls over it. Each boundary uses its own effect, picked by the incoming panel's `data-transition` in `App.jsx`: `stack` (Home→About: outgoing shrinks + dims via `--dim` → `::after` overlay, incoming card with 32px corners), `wipe` (About→Projects: incoming revealed by a curtain drawn left to right, outgoing slides left a little and dims; the clip is removed once landed), `skew` (Projects→Contact: outgoing pushed up with parallax and fades, incoming slides in skewed and straightens). Values for desktop/mobile are in `SETTINGS`. Also reports the active section.
 - `src/hooks/useReveal.js`: `[data-reveal-title]` titles split into words (SplitText, masked slide-up); `[data-reveal]` elements fade/rise in via `ScrollTrigger.batch`. Words inside a `bg-clip-text` gradient span get the gradient classes copied onto them.
-- Flying plane: `components/FlightLayer.jsx` is a fixed, click-through (`pointer-events: none`, z-30) transparent canvas over the page holding `models/FlyingPlane.jsx`. `hooks/useFlight.js` records the scroll progress of each section boundary (incoming panel `top bottom` → `top top`; don't use the outgoing pinned panel as trigger, it measures a viewport off). The plane's pose is a pure function of those three progresses, `flightState()` in `lib/flight.js` (unit-tested), in screen space (x/y −1…1, size as a fraction of viewport height) so it lands on the same spot at any size. Storyboard: hero around the globe → climbs away → parks bottom-right in About → exits right, re-enters left and rides the wipe edge → parks in Projects → climbs, turns and glides onto the fox (`[data-fox-anchor]`, read live) → fires `plane:landed`, which makes the fox play `hit`. Poses per breakpoint are in `POSES`; the model's nose points right at `ry = π/2`. `window.__plane` exposes its screen position for tests.
-- Everything is disabled under `prefers-reduced-motion: reduce` (no Lenis, no pins, no flight layer — the plane stays in the Hero canvas; content visible).
+- Everything is disabled under `prefers-reduced-motion: reduce` (no Lenis, no pins, content visible).
 - To animate new content, add `data-reveal` / `data-reveal-title`; don't add `position: fixed` inside a section (sections get transformed).
 
 ### Deep links

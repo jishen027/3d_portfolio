@@ -42,11 +42,15 @@ const Fox = ({ currentAnimation, entryRef, onAnimChange, ...props }) => {
 
   useFrame((state, delta) => {
     if (!group.current || !entryRef) return;
-    if (!base.current) base.current = { x: group.current.position.x, ry: group.current.rotation.y };
+    if (!base.current) {
+      base.current = { x: group.current.position.x, z: group.current.position.z, ry: group.current.rotation.y };
+    }
     const e = foxEntry(entryRef.current.progress, entryRef.current.direction);
     group.current.position.x = base.current.x + e.x;
-    // Mirror its heading (left-front ↔ right-front) when the walk reverses.
-    group.current.rotation.y += (base.current.ry * e.facing - group.current.rotation.y) * Math.min(1, 8 * delta);
+    group.current.position.z = base.current.z + e.z;
+    // Face the way it walks (towards its spot, or back into the distance).
+    const targetRy = e.walking ? e.heading : base.current.ry;
+    group.current.rotation.y += (targetRy - group.current.rotation.y) * Math.min(1, 8 * delta);
     play(e.walking ? "walk" : currentAnimation);
   });
 

@@ -5,8 +5,9 @@ import * as THREE from "three";
 import planeScene from "../assets/3d/plane.glb";
 import { departure } from "../lib/reactions";
 
-// departureRef: scroll progress of Home → About (see useScrollProgress).
-const Plane = ({ isRotating, departureRef, ...props }) => {
+// departureRef: scroll progress of Home → About (see useScrollProgress);
+// departureScene: { plane, earth, earthRadius } world positions for its path.
+const Plane = ({ isRotating, departureRef, departureScene, ...props }) => {
   const ref = useRef();
   const mouseX = useRef(0);
   const mouseY = useRef(0);
@@ -48,24 +49,27 @@ const Plane = ({ isRotating, departureRef, ...props }) => {
         };
       }
 
-      // Home → About: bank and fly off to the upper right.
-      const d = departure(departureRef?.current.progress ?? 0);
+      // Home → About: swing round the side of the globe and fly behind it.
+      const scene = departureScene ?? { plane: basePosition.current, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16 };
+      const d = departure(departureRef?.current.progress ?? 0, scene);
+      const away = 1 - d.attract;
 
-      // Calculate target position based on base position + cursor offset
+      // Calculate target position: the path plus the (fading) cursor offset
       const attractStrength = 0.5;
-      const targetX = basePosition.current.x + d.planeX + mouseX.current * attractStrength * d.attract;
-      const targetY = basePosition.current.y + d.planeY + mouseY.current * attractStrength * d.attract;
+      const targetX = d.plane.x + mouseX.current * attractStrength * d.attract;
+      const targetY = d.plane.y + mouseY.current * attractStrength * d.attract;
 
       // Follow the cursor lazily, but keep up with the scroll while departing.
-      const follow = d.attract < 1 ? 0.2 : 0.04;
+      const follow = away > 0 ? 0.2 : 0.04;
       ref.current.position.x += (targetX - ref.current.position.x) * follow;
       ref.current.position.y += (targetY - ref.current.position.y) * follow;
-      ref.current.position.z = basePosition.current.z + d.planeZ;
+      ref.current.position.z = d.plane.z;
 
-      // Smoothly tilt the plane based on cursor position
-      const targetRotationX = 0.5 - mouseY.current * 0.5 * d.attract + d.planePitch;
-      const targetRotationY = 1.5 + mouseX.current * 0.5 * d.attract;
-      ref.current.rotation.z = 0.5 + d.planeBank;
+      // Tilt towards the cursor in the Hero; turn to the path's heading as it leaves.
+      const targetRotationX = 0.5 - mouseY.current * 0.5 * d.attract;
+      const cursorHeading = 1.5 + mouseX.current * 0.5 * d.attract;
+      const targetRotationY = cursorHeading + (d.heading - cursorHeading) * Math.min(1, away * 3);
+      ref.current.rotation.z = 0.5 + d.bank;
 
       ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetRotationX, 3 * delta);
       ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetRotationY, 3 * delta);

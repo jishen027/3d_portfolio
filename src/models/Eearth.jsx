@@ -103,7 +103,12 @@ const Earth = ({ isRotating, setIsRotating, setCurrentStage, departureRef, ...pr
     }
 
     // Home → About: spin faster and recede as the page moves on.
-    const d = departure(departureRef?.current.progress ?? 0);
+    // Only the globe's own offsets are used here; the plane needs the scene.
+    const d = departure(departureRef?.current.progress ?? 0, {
+      plane: { x: 0, y: 0, z: 0 },
+      earth: basePosition.current,
+      earthRadius: 16,
+    });
     earthRef.current.position.z = basePosition.current.z + d.earthZ;
 
     selfRotation(earthRef.current, -0.003 - d.earthSpin);

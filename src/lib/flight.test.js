@@ -80,6 +80,11 @@ test("flightState: later boundaries win regardless of the others' values", () =>
   poseNear(flightState([0, 0, 0.25], P).pose, flightState([1, 1, 0.25], P).pose);
 });
 
+test("flightState: the hop from the end of the ride to the parking spot is short", () => {
+  const a = flightState([1, 0.85, 0], P).pose;
+  assert.ok(Math.abs(a.y - P.park.y) < 0.15, `ride ends at y ${a.y}, park ${P.park.y}`);
+});
+
 test("flightState is continuous across a fine sweep of all boundaries", () => {
   let prev = flightState([0, 0, 0], P).pose;
   for (let k = 0; k < 3; k++) {

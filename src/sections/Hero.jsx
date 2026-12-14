@@ -1,6 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useRef } from "react";
-import { scrollToSection } from "../lib/scroll";
+import { prefersReducedMotion, scrollToSection } from "../lib/scroll";
 import Loader from "../components/Loader";
 import Plane from "../models/Plane";
 import { useState } from "react";
@@ -148,6 +148,9 @@ const Hero = () => {
               setIsRotating={setIsRotating}
               setCurrentStage={setCurrentStage}
             />
+            {/* The plane normally lives in the page-wide FlightLayer; with
+                reduced motion it stays here, as before. */}
+            {prefersReducedMotion() && (
             <Plane
               position={planePosition}
               scale={planeScale}
@@ -155,6 +158,7 @@ const Hero = () => {
               setIsRotating={setIsRotating}
               rotation={[0, 20, 0]}
             />
+            )}
           </Suspense>
         </Canvas>
 

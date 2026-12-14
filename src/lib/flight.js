@@ -26,7 +26,7 @@ export function mixPose(a, b, t) {
 }
 
 // How the plane sits once it has landed beside the fox.
-const LANDED = { rx: 0.25, ry: 2.4, rz: 0 };
+const LANDED = { rx: 0.25, ry: -1.2, rz: 0 };
 
 /** Pose that puts the plane on the landing spot inside a DOM rect (px). */
 export function rectToPose(rect, viewport, size) {
@@ -43,20 +43,24 @@ export function rectToPose(rect, viewport, size) {
 // Hero values reproduce the plane's old placement in the Hero canvas
 // (desktop: position [0,-2,-4], scale 2; mobile: [0,-1,-2], scale 1; camera
 // fov 75 at z 5) and its old rotation (0.5, 1.5, 0.5).
+// Model axes: ry = π/2 points the nose right, −π/2 left; +rz with the nose
+// right pitches it up, with the nose left pitches it down.
 export const POSES = {
   desktop: {
     hero: { x: 0, y: -0.29, size: 0.145, rx: 0.5, ry: 1.5, rz: 0.5 },
-    climb: { x: 0.55, y: 0.5, size: 0.08, rx: 0.1, ry: 2.3, rz: -0.35 },
-    park: { x: 0.82, y: -0.7, size: 0.045, rx: 0.35, ry: 1.9, rz: 0.15 },
-    edgeStart: { x: -1.05, y: 0.1, size: 0.06, rx: 0.2, ry: 0.0, rz: 0.1 },
-    dive: { x: 0.35, y: -0.25, size: 0.07, rx: 0.9, ry: 2.2, rz: 0.3 },
+    climb: { x: 0.55, y: 0.5, size: 0.08, rx: 0.3, ry: 1.57, rz: 0.45 },
+    park: { x: 0.82, y: -0.7, size: 0.045, rx: 0.35, ry: 1.2, rz: 0.05 },
+    edgeStart: { x: -1.05, y: 0.1, size: 0.06, rx: 0.3, ry: 1.57, rz: -0.1 },
+    // Projects→Contact: climb and turn round over the top right, then glide
+    // down and left onto the fox.
+    dive: { x: 0.62, y: 0.5, size: 0.07, rx: 0.3, ry: -1.57, rz: -0.35 },
   },
   mobile: {
     hero: { x: 0, y: -0.186, size: 0.093, rx: 0.5, ry: 1.5, rz: 0.5 },
-    climb: { x: 0.45, y: 0.45, size: 0.06, rx: 0.1, ry: 2.3, rz: -0.35 },
-    park: { x: 0.72, y: -0.8, size: 0.045, rx: 0.35, ry: 1.9, rz: 0.15 },
-    edgeStart: { x: -1.1, y: 0.1, size: 0.05, rx: 0.2, ry: 0.0, rz: 0.1 },
-    dive: { x: 0.3, y: -0.3, size: 0.06, rx: 0.9, ry: 2.2, rz: 0.3 },
+    climb: { x: 0.45, y: 0.45, size: 0.06, rx: 0.3, ry: 1.57, rz: 0.45 },
+    park: { x: 0.72, y: -0.8, size: 0.045, rx: 0.35, ry: 1.2, rz: 0.05 },
+    edgeStart: { x: -1.1, y: 0.1, size: 0.05, rx: 0.3, ry: 1.57, rz: -0.1 },
+    dive: { x: 0.45, y: 0.3, size: 0.06, rx: 0.3, ry: -1.57, rz: 0.25 },
   },
 };
 
@@ -79,9 +83,9 @@ export const wipeX = (t) => power1InOut(t) * 2 - 1;
 const CLIMB = 0.4; // Home→About: hero → climb, then climb → park
 const RIDE_IN = 0.2; // About→Projects: park → curtain edge
 const RIDE_OUT = 0.85; //                 curtain edge → park
-const CATCH_UP = 0.15; // re-entering from the left until it meets the edge
-const OFF_RIGHT = 1.3;
-const OFF_LEFT = -1.3;
+const CATCH_UP = 0.2; // re-entering from the left until it meets the edge
+const OFF_RIGHT = 1.15;
+const OFF_LEFT = -1.15;
 const DIVE = 0.5; // Projects→Contact: park → dive, then land
 
 /**
@@ -112,7 +116,9 @@ export function flightState(progress, P) {
       return {
         ...P.edgeStart,
         x: OFF_LEFT + (wipeX(u) - OFF_LEFT) * catchUp,
-        y: P.edgeStart.y + Math.sin(Math.PI * u) * 0.08,
+        // Glide down towards the parking height along the ride, so the
+        // final hop to the parking spot is short.
+        y: P.edgeStart.y + (P.park.y - P.edgeStart.y) * smooth((u - RIDE_IN) / (RIDE_OUT - RIDE_IN)) + Math.sin(Math.PI * u) * 0.08,
       };
     };
     if (t < RIDE_IN) {

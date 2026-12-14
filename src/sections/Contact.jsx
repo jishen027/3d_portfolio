@@ -25,6 +25,21 @@ const Contact = () => {
     if (near) setMounted(true);
   }, [near]);
 
+  // The flying plane lands beside the fox: startle it for a moment.
+  useEffect(() => {
+    let timer;
+    const onLanded = () => {
+      setCurrentAnimation("hit");
+      clearTimeout(timer);
+      timer = setTimeout(() => setCurrentAnimation("idle"), 1000);
+    };
+    window.addEventListener("plane:landed", onLanded);
+    return () => {
+      window.removeEventListener("plane:landed", onLanded);
+      clearTimeout(timer);
+    };
+  }, []);
+
   const handleChange = ({ target: { name, value } }) => {
     setForm({ ...form, [name]: value });
   };
@@ -143,7 +158,7 @@ const Contact = () => {
         </div>
 
         {/* Right: 3D Fox */}
-        <div ref={foxRef} data-reveal className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
+        <div ref={foxRef} data-reveal data-fox-anchor className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
           {mounted && (
           <Canvas
             frameloop={visible ? "always" : "never"}

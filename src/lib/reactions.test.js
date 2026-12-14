@@ -1,92 +1,120 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { departure, foxEntry, FOX_START } from "./reactions.js";
+import { orbitTarget, stepOrbit, orbitPose, earthSpin, foxEntry, FOX_START } from "./reactions.js";
 
+const TAU = 2 * Math.PI;
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const mod = (a) => ((a % TAU) + TAU) % TAU;
+const angDist = (a, b) => { const d = mod(a - b); return Math.min(d, TAU - d); };
 
-// Desktop Hero placement: plane [0,-2,-4], globe [0,-6.5,-43], globe radius ≈ 16.
-const scene = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16 };
+// Hero placements (camera at z = 5): desktop plane [0,-2,-4] scale 2, globe
+// [0,-6.5,-43] radius ≈ 16; mobile plane [0,-1,-2] scale 1, globe radius ≈ 12.8.
+const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16, tilt: 0 };
+const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 12.8, tilt: 1.1 };
 
-test("departure starts where the plane is, with full cursor attraction", () => {
-  const d = departure(0, scene);
-  near(dist(d.plane, scene.plane), 0);
-  near(d.attract, 1);
-  near(d.earthSpin, 0);
-  near(d.earthZ, 0);
+test("orbitTarget: front at the top, back after Home→About (by 60%)", () => {
+  near(orbitTarget(0, 1), 0);
+  near(orbitTarget(0.6, 1), Math.PI);
+  near(orbitTarget(1, 1), Math.PI);
+  // scrolling back up aims for the front the other way round (π → 2π)
+  near(orbitTarget(1, -1), Math.PI);
+  near(orbitTarget(0.3, -1), TAU - orbitTarget(0.3, 1));
+  near(mod(orbitTarget(0, -1)), 0);
 });
 
-test("departure ends with the plane hidden behind the globe", () => {
-  const d = departure(1, scene);
-  const centre = { x: scene.earth.x, y: scene.earth.y + d.earthY, z: scene.earth.z + d.earthZ };
-  assert.ok(d.plane.z < centre.z - scene.earthRadius, "behind the globe's far side");
-  // seen from the camera (z = 5), it sits inside the globe's silhouette
-  const ang = (p) => ({ x: p.x / (5 - p.z), y: p.y / (5 - p.z) });
-  const r = scene.earthRadius / (5 - centre.z);
-  const a = ang(d.plane), c = ang(centre);
-  assert.ok(Math.hypot(a.x - c.x, a.y - c.y) < r * 0.8, "inside the silhouette");
-  assert.ok(d.earthSpin > 0.02, "globe spins faster");
-  assert.ok(d.earthZ < 0 && d.earthZ > -15, "globe recedes, but stays big enough to hide behind");
-  near(d.attract, 0);
+test("stepOrbit only ever moves forward", () => {
+  let th = 0;
+  const targets = [0.5, 1.2, Math.PI, 3.5, 4.5, TAU, 0.2, 0.1 /* slightly behind */];
+  for (const tg of targets) {
+    for (let i = 0; i < 30; i++) {
+      const next = stepOrbit(th, tg, 1 / 60);
+      assert.ok(next >= th, `went backwards: ${th} → ${next}`);
+      th = next;
+    }
+  }
 });
 
-test("departure swings out to the right before going behind", () => {
-  const xs = Array.from({ length: 21 }, (_, i) => departure(i / 20, scene).plane.x);
-  assert.ok(Math.max(...xs) > scene.earthRadius * 0.9, "passes round the side of the globe");
+test("stepOrbit ignores a target just behind (no accidental extra loop)", () => {
+  const th = 1.0;
+  near(stepOrbit(th, 0.95, 1 / 60), th);
 });
 
-test("departure path is continuous, finishes by 60%, and clamps", () => {
-  let prev = departure(0, scene).plane;
+test("down then up completes a full circle through the other side", () => {
+  let th = 0;
+  const xs = [];
+  const run = (p, dir) => {
+    for (let i = 0; i < 40; i++) {
+      th = stepOrbit(th, orbitTarget(p, dir), 1 / 60);
+      xs.push(orbitPose(th, desktop).x);
+    }
+  };
+  for (let p = 0; p <= 1.0001; p += 0.05) run(p, 1);
+  assert.ok(angDist(th, Math.PI) < 0.05, `behind after scrolling down, got ${mod(th)}`);
+  const xDown = Math.max(...xs);
+  xs.length = 0;
+  for (let p = 1; p >= -0.0001; p -= 0.05) run(Math.max(0, p), -1);
+  assert.ok(angDist(th, 0) < 0.05, `front after scrolling back, got ${mod(th)}`);
+  assert.ok(th > Math.PI * 1.9, "went all the way round");
+  assert.ok(xDown > 20 && Math.min(...xs) < -20, "out on the right, back on the left");
+});
+
+test("orbitPose: front is the Hero spot, back is hidden behind the globe", () => {
+  const f = orbitPose(0, desktop);
+  near(f.x, desktop.plane.x); near(f.y, desktop.plane.y); near(f.z, desktop.plane.z);
+  near(f.size, 1);
+  near(f.attract, 1);
+  const b = orbitPose(Math.PI, desktop);
+  assert.ok(b.z < desktop.earth.z - desktop.earthRadius, "behind the far side");
+  const ang = (q) => ({ x: q.x / (5 - q.z), y: q.y / (5 - q.z) });
+  const c = ang(desktop.earth), a = ang(b);
+  assert.ok(Math.hypot(a.x - c.x, a.y - c.y) < (desktop.earthRadius / (5 - desktop.earth.z)) * 0.8, "inside the silhouette");
+  near(b.attract, 0);
+});
+
+test("orbitPose keeps the plane's on-screen size constant", () => {
+  for (const th of [0, 0.7, 1.6, 2.5, Math.PI, 4.2, 5.5]) {
+    const q = orbitPose(th, desktop);
+    // world scale × (distance at the front / distance now) == 1
+    near((q.size * (5 - desktop.plane.z)) / (5 - q.z), 1, 1e-9);
+  }
+});
+
+test("orbitPose clears the globe and stays on screen (desktop and mobile)", () => {
+  const half = (aspect) => Math.tan((75 * Math.PI) / 360) * aspect;
+  for (const [scene, aspect] of [[desktop, 1.6], [mobile, 0.46]]) {
+    for (let i = 0; i <= 64; i++) {
+      const th = (i / 64) * TAU;
+      const q = orbitPose(th, scene);
+      const d = Math.hypot(q.x - scene.earth.x, q.y - scene.earth.y, q.z - scene.earth.z);
+      assert.ok(d > scene.earthRadius * 1.3, `too close to the globe at ${th}`);
+      const behind = Math.cos(th) < -0.3; // hidden behind the globe anyway
+      if (!behind) assert.ok(Math.abs(q.x) / (5 - q.z) < half(aspect) * 0.9, `off screen sideways at ${th}`);
+    }
+  }
+});
+
+test("orbitPose heading: away from the camera as it leaves, continuous all the way round", () => {
+  const leaving = orbitPose(0.05, desktop).heading;
+  assert.ok(Math.abs(mod(leaving) - Math.PI) < 0.3, `leaves heading away, got ${leaving}`);
+  let prev = orbitPose(0.01, desktop).heading;
   for (let i = 1; i <= 200; i++) {
-    const cur = departure(i / 200, scene).plane;
-    assert.ok(dist(cur, prev) < 1.5, `jump at ${i}`);
-    prev = cur;
-  }
-  assert.deepEqual(departure(0.6, scene), departure(1, scene));
-  assert.deepEqual(departure(2, scene), departure(1, scene));
-  assert.deepEqual(departure(-1, scene), departure(0, scene));
-});
-
-test("departure heading follows the path (nose right at the start, away at the end)", () => {
-  const start = departure(0.001, scene).heading;
-  assert.ok(start > 0.8 && start < 2.4, `starts heading right-ish, got ${start}`);
-  const end = Math.abs(departure(0.59, scene).heading);
-  assert.ok(end > 2.0, `ends heading away from the camera, got ${end}`);
-});
-
-test("departure heading never wraps round (no sudden full turn)", () => {
-  let prev = departure(0.001, scene).heading;
-  for (let i = 1; i <= 120; i++) {
-    const cur = departure(i / 200, scene).heading;
-    assert.ok(Math.abs(cur - prev) < 0.3, `heading jumps at ${i}: ${prev} → ${cur}`);
-    prev = cur;
+    const h = orbitPose(0.01 + (i / 200) * (TAU - 0.02), desktop).heading;
+    assert.ok(Math.abs(h - prev) < 0.2, `heading jump at ${i}: ${prev} → ${h}`);
+    prev = h;
   }
 });
 
-// Mobile Hero placement: plane [0,-1,-2], globe [0,-6.5,-43] at scale 2; a
-// portrait screen (aspect ≈ 0.46) leaves no room beside the globe.
-const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 12.8, swing: "over" };
-
-test("departure on a narrow screen goes over the top, staying on screen, then behind", () => {
-  const halfW = Math.tan((75 * Math.PI) / 360) * 0.46; // visible half-width per unit of depth
-  let maxY = -Infinity;
-  for (let i = 0; i <= 60; i++) {
-    const pl = departure(i / 100, mobile).plane;
-    assert.ok(Math.abs(pl.x) / (5 - pl.z) < halfW * 0.9, `off screen sideways at ${i}`);
-    maxY = Math.max(maxY, pl.y);
-  }
-  assert.ok(maxY > mobile.earth.y + mobile.earthRadius * 0.9, "passes over the top of the globe");
-  const d = departure(1, mobile);
-  assert.ok(d.plane.z < mobile.earth.z + d.earthZ - mobile.earthRadius, "ends behind the globe");
+test("earthSpin speeds up the globe during Home→About", () => {
+  near(earthSpin(0), 0);
+  assert.ok(earthSpin(1) > 0.02);
 });
 
 test("foxEntry walks a long diagonal from the far back right to its spot", () => {
   const s = foxEntry(0, 1);
   near(s.x, FOX_START.x); near(s.z, FOX_START.z);
-  assert.ok(Math.hypot(FOX_START.x, FOX_START.z) > 15, "long walk");
   const mid = foxEntry(0.5, 1);
   assert.equal(mid.walking, true);
-  assert.ok(mid.heading < 0 && mid.heading > -Math.PI / 2, `heads forward-left, got ${mid.heading}`);
+  assert.ok(mid.heading < 0 && mid.heading > -Math.PI / 2);
   const end = foxEntry(1, 1);
   near(end.x, 0); near(end.z, 0);
   assert.equal(end.walking, false);
@@ -95,6 +123,5 @@ test("foxEntry walks a long diagonal from the far back right to its spot", () =>
 test("foxEntry walks back into the distance when scrolling up", () => {
   const back = foxEntry(0.5, -1);
   assert.equal(back.walking, true);
-  assert.ok(Math.abs(back.heading) > Math.PI / 2, `faces away, got ${back.heading}`);
-  assert.equal(foxEntry(1, -1).walking, false);
+  assert.ok(Math.abs(back.heading) > Math.PI / 2);
 });

@@ -3,7 +3,10 @@ import { useGLTF, useAnimations } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import planeScene from "../assets/3d/plane.glb";
-import { departure } from "../lib/reactions";
+import { orbitPose, orbitTarget, stepOrbit } from "../lib/reactions";
+
+// Shortest signed angle from a to b, so turning never adds a full spin.
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 // departureRef: scroll progress of Home → About (see useScrollProgress);
 // departureScene: { plane, earth, earthRadius } world positions for its path.
@@ -11,6 +14,8 @@ const Plane = ({ isRotating, departureRef, departureScene, ...props }) => {
   const ref = useRef();
   const mouseX = useRef(0);
   const mouseY = useRef(0);
+  // Orbit angle round the globe (only ever increases; see stepOrbit).
+  const orbit = useRef(0);
   // Base position from props (set once, so the attraction offsets from it)
   const basePosition = useRef(null);
 
@@ -46,33 +51,37 @@ const Plane = ({ isRotating, departureRef, departureScene, ...props }) => {
           x: props.position[0],
           y: props.position[1],
           z: props.position[2],
+          scale: ref.current.scale.x,
         };
       }
 
-      // Home → About: swing round the side of the globe and fly behind it.
+      // Home → About: orbit round the globe. The orbit angle only grows, so
+      // the plane goes behind the globe on the way down and carries on round
+      // the other side to the front on the way back up — never backwards.
+      const progress = departureRef?.current ?? { progress: 0, direction: 1 };
       const scene = departureScene ?? { plane: basePosition.current, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 16 };
-      const d = departure(departureRef?.current.progress ?? 0, scene);
-      const away = 1 - d.attract;
+      orbit.current = stepOrbit(orbit.current, orbitTarget(progress.progress, progress.direction), delta);
+      const o = orbitPose(orbit.current, scene);
 
-      // Calculate target position: the path plus the (fading) cursor offset
+      // Path plus the cursor offset (cursor only matters near the front).
       const attractStrength = 0.5;
-      const targetX = d.plane.x + mouseX.current * attractStrength * d.attract;
-      const targetY = d.plane.y + mouseY.current * attractStrength * d.attract;
-
-      // Follow the cursor lazily, but keep up with the scroll while departing.
-      const follow = away > 0 ? 0.2 : 0.04;
+      const targetX = o.x + mouseX.current * attractStrength * o.attract;
+      const targetY = o.y + mouseY.current * attractStrength * o.attract;
+      const follow = o.attract > 0.999 ? 0.04 : 0.25;
       ref.current.position.x += (targetX - ref.current.position.x) * follow;
       ref.current.position.y += (targetY - ref.current.position.y) * follow;
-      ref.current.position.z = d.plane.z;
+      ref.current.position.z = o.z;
+      // Same size on screen wherever it is on the orbit.
+      ref.current.scale.setScalar(basePosition.current.scale * o.size);
 
-      // Tilt towards the cursor in the Hero; turn to the path's heading as it leaves.
-      const targetRotationX = 0.5 - mouseY.current * 0.5 * d.attract;
-      const cursorHeading = 1.5 + mouseX.current * 0.5 * d.attract;
-      const targetRotationY = cursorHeading + (d.heading - cursorHeading) * Math.min(1, away * 3);
-      ref.current.rotation.z = 0.5 + d.bank;
+      // Near the front it tilts towards the cursor; along the orbit it faces
+      // the way it flies.
+      const targetRotationX = 0.5 - mouseY.current * 0.5 * o.attract;
+      const cursorHeading = 1.5 + mouseX.current * 0.5;
+      const targetRotationY = o.heading + turn(o.heading, cursorHeading) * o.attract;
 
       ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetRotationX, 3 * delta);
-      ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetRotationY, 3 * delta);
+      ref.current.rotation.y += turn(ref.current.rotation.y, targetRotationY) * Math.min(1, 6 * delta);
     }
   });
 

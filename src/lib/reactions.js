@@ -1,74 +1,87 @@
-// How the 3D models react to section transitions, as pure functions of the
-// transition's scroll progress (0…1).
+// How the 3D models react to section transitions, as pure functions.
 
+const TAU = 2 * Math.PI;
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 const smooth = (t) => t * t * (3 - 2 * t);
 const easeOut = (t) => 1 - (1 - t) * (1 - t); // power1.out
-
-const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
-
-function bezier(p0, p1, p2, p3, t) {
-  const u = 1 - t;
-  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-  return {
-    x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
-    y: a * p0.y + b * p1.y + c * p2.y + d * p3.y,
-    z: a * p0.z + b * p1.z + c * p2.z + d * p3.z,
-  };
-}
-
-function bezierTangent(p0, p1, p2, p3, t) {
-  const u = 1 - t;
-  const f = (k) => 3 * u * u * (p1[k] - p0[k]) + 6 * u * t * (p2[k] - p1[k]) + 3 * t * t * (p3[k] - p2[k]);
-  return { x: f("x"), y: f("y"), z: f("z") };
-}
+const mod = (a) => ((a % TAU) + TAU) % TAU;
 
 // Model axes: rotation.y = 0 points the nose (plane) / head (fox) at the
 // camera (+z) and π/2 to the right (+x), so a heading is atan2(dx, dz).
 const headingOf = (v) => Math.atan2(v.x, v.z);
 
-// The departure finishes by this fraction of Home → About: after that the
-// hero is mostly covered by About.
+// Home → About is done by this fraction of the transition: after that the
+// Hero is mostly covered by About.
 const DEPART_BY = 0.6;
+const CAMERA_Z = 5; // the Hero canvas's default camera
+
+/** Extra globe spin per frame during Home → About. */
+export const earthSpin = (p) => 0.04 * clamp01(p / DEPART_BY);
 
 /**
- * Home → About: the globe spins faster and recedes a little; the plane swings
- * round the side (or over the top) of the globe and disappears behind it.
- * `scene` holds the Hero's world positions: { plane, earth, earthRadius,
- * swing: "side" | "over" }.
- * Returns the plane's world position and heading, globe offsets, and
- * `attract` (scales the cursor attraction).
+ * The plane orbits the globe. Its angle θ only ever increases: 0 is its Hero
+ * spot in front of the globe, π is behind it.
+ *
+ * Target angle for the Home → About progress `p`: scrolling down it heads
+ * round one side to the back (0 → π); scrolling up it carries on round the
+ * other side to the front (π → 2π), so it never flies backwards.
  */
-export function departure(p, scene) {
-  const t = clamp01(p / DEPART_BY);
-  const s = smooth(t);
-  const R = scene.earthRadius;
+export function orbitTarget(p, direction = 1) {
+  const s = smooth(clamp01(p / DEPART_BY));
+  return direction < 0 ? TAU - Math.PI * s : Math.PI * s;
+}
 
-  const earthZ = -8 * s;
-  const earthY = 1.5 * s;
-  const centre = add(scene.earth, { x: 0, y: 1.5, z: -8 }); // where the globe ends up
+// How far behind the plane a target may be before it counts as "behind"
+// (then it waits instead of looping all the way round), and its top speed.
+const BEHIND = 0.3;
+const MAX_SPEED = 4; // radians per second
 
-  // "side": out to the right and round the globe's side (wide screens);
-  // "over": up and over the top (portrait phones, where the globe fills the
-  // width and a sideways swing would leave the screen).
-  const over = scene.swing === "over";
-  const p0 = scene.plane;
-  const p1 = over ? add(p0, { x: 1.5, y: 9, z: -10 }) : add(p0, { x: 14, y: 3, z: -10 });
-  const p2 = over
-    ? add(centre, { x: R * 0.15, y: R * 1.6, z: R * 0.2 })
-    : add(centre, { x: R * 1.6, y: R * 0.3, z: R * 0.2 });
-  const p3 = add(centre, { x: R * 0.1, y: R * 0.15, z: -R * 1.6 });
+/** Advance θ towards the target angle, forwards only. */
+export function stepOrbit(theta, target, dt) {
+  const ahead = mod(target - theta);
+  if (ahead > TAU - BEHIND) return theta;
+  return theta + Math.min(ahead * Math.min(1, 6 * dt), MAX_SPEED * dt);
+}
+
+/**
+ * Where the plane is at orbit angle θ. `scene`: { plane, earth, earthRadius,
+ * tilt } — the Hero's world positions, the globe's radius, and the orbit's
+ * tilt from horizontal (0 on wide screens: out right, back via the left;
+ * steeper on portrait phones, where there is no room beside the globe).
+ * Returns position, `size` (scale factor that keeps its on-screen size
+ * constant), `heading` (continuous, along the direction of travel) and
+ * `attract` (cursor attraction, only near the front).
+ */
+export function orbitPose(theta, scene) {
+  const { plane, earth, earthRadius } = scene;
+  const across = (earthRadius * 2.4) / 1.3; // side() peaks at ≈1.3; clears the globe with the plane's wings
+  const depth = plane.z - earth.z; // front of the orbit is the Hero spot
+  const ux = Math.cos(scene.tilt ?? 0);
+  const uy = Math.sin(scene.tilt ?? 0);
+  const s = Math.sin(theta);
+  const c = Math.cos(theta);
+  // Sideways reach grows with distance from the front (× (1 − cos θ)): it
+  // first flies away into the scene, then swings round the globe. Near the
+  // camera any sideways move would throw it off a narrow screen.
+  const side = s * (1 - c);
+  const dSide = c * (1 - c) + s * s;
+
+  const pos = {
+    x: earth.x + across * side * ux,
+    // Centre the orbit's height on the plane at the front, on the globe behind.
+    y: plane.y + (earth.y - plane.y) * ((1 - c) / 2) + across * side * uy,
+    z: earth.z + depth * c,
+  };
+  const tangent = { x: across * dSide * ux, z: -depth * s };
+  let heading = headingOf(tangent);
+  // Unwrap to stay continuous as θ keeps growing (one turn per orbit).
+  heading += TAU * Math.round((theta + Math.PI - heading) / TAU);
 
   return {
-    plane: bezier(p0, p1, p2, p3, s),
-    // The path turns from heading right (≈ +π/2) to heading away (≈ π) and
-    // beyond; keep it in 0…2π so it never wraps round at ±π.
-    heading: (headingOf(bezierTangent(p0, p1, p2, p3, Math.max(s, 0.001))) + 2 * Math.PI) % (2 * Math.PI),
-    bank: -0.6 * smooth(Math.min(1, t * 2)),
-    earthSpin: 0.04 * t,
-    earthZ,
-    earthY,
-    attract: 1 - t,
+    ...pos,
+    size: (CAMERA_Z - pos.z) / (CAMERA_Z - plane.z),
+    heading,
+    attract: Math.max(0, c) ** 2,
   };
 }
 

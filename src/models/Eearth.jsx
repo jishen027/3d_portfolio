@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 
 import earthScene from "../assets/3d/earth.glb";
-import { departure } from "../lib/reactions";
+import { earthSpin } from "../lib/reactions";
 
 // departureRef: scroll progress of Home → About (see useScrollProgress).
 const Earth = ({ isRotating, setIsRotating, setCurrentStage, departureRef, ...props }) => {
@@ -102,22 +102,14 @@ const Earth = ({ isRotating, setIsRotating, setCurrentStage, departureRef, ...pr
       };
     }
 
-    // Home → About: spin faster and recede as the page moves on.
-    // Only the globe's own offsets are used here; the plane needs the scene.
-    const d = departure(departureRef?.current.progress ?? 0, {
-      plane: { x: 0, y: 0, z: 0 },
-      earth: basePosition.current,
-      earthRadius: 16,
-    });
-    earthRef.current.position.z = basePosition.current.z + d.earthZ;
-
-    selfRotation(earthRef.current, -0.003 - d.earthSpin);
+    // Home → About: spin faster while the plane flies round behind.
+    selfRotation(earthRef.current, -0.003 - earthSpin(departureRef?.current.progress ?? 0));
 
     // Cursor-attraction: gently pull the Earth toward the cursor direction
     // (max ±0.6 units offset from base position)
     const attractStrength = 0.8;
-    const targetX = basePosition.current.x + mouseX.current * attractStrength * d.attract;
-    const targetY = basePosition.current.y + d.earthY + mouseY.current * attractStrength * d.attract;
+    const targetX = basePosition.current.x + mouseX.current * attractStrength;
+    const targetY = basePosition.current.y + mouseY.current * attractStrength;
     earthRef.current.position.x += (targetX - earthRef.current.position.x) * 0.04;
     earthRef.current.position.y += (targetY - earthRef.current.position.y) * 0.04;
 

@@ -7,21 +7,48 @@ Title: Fox
 */
 
 import React, { useRef, useEffect } from "react";
+import { useFrame } from "@react-three/fiber";
+import { foxEntry } from "../lib/reactions";
 import { useGLTF, useAnimations } from "@react-three/drei";
 
 import foxScene from "../assets/3d/fox.glb";
 
-const Fox = ({ currentAnimation, ...props }) => {
+// entryRef: scroll progress/direction of the walk-in (see useScrollProgress).
+// onAnimChange(name) reports the clip actually playing.
+const Fox = ({ currentAnimation, entryRef, onAnimChange, ...props }) => {
   const group = useRef();
   const { nodes, materials, animations } = useGLTF(foxScene);
   const { actions } = useAnimations(animations, group);
 
-  useEffect(() => {
-    console.log(actions);
-    Object.values(actions).forEach((action) => action.stop());
+  const playing = useRef(null);
+  const base = useRef(null);
 
-    if (actions[currentAnimation]) actions[currentAnimation].play();
+  const play = (name) => {
+    if (playing.current === name || !actions[name]) return;
+    Object.values(actions).forEach((action) => action.stop());
+    actions[name].play();
+    playing.current = name;
+    onAnimChange?.(name);
+  };
+
+  // The form drives the clip (idle / walk on focus / hit on submit) unless the
+  // fox is walking in.
+  useEffect(() => {
+    playing.current = null;
+    const entering = entryRef && foxEntry(entryRef.current.progress, entryRef.current.direction).walking;
+    play(entering ? "walk" : currentAnimation);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentAnimation, actions]);
+
+  useFrame((state, delta) => {
+    if (!group.current || !entryRef) return;
+    if (!base.current) base.current = { x: group.current.position.x, ry: group.current.rotation.y };
+    const e = foxEntry(entryRef.current.progress, entryRef.current.direction);
+    group.current.position.x = base.current.x + e.x;
+    // Mirror its heading (left-front ↔ right-front) when the walk reverses.
+    group.current.rotation.y += (base.current.ry * e.facing - group.current.rotation.y) * Math.min(1, 8 * delta);
+    play(e.walking ? "walk" : currentAnimation);
+  });
 
   return (
     <group ref={group} {...props} dispose={null}>

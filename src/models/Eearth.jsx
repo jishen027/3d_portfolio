@@ -3,8 +3,10 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 
 import earthScene from "../assets/3d/earth.glb";
+import { departure } from "../lib/reactions";
 
-const Earth = ({ isRotating, setIsRotating, setCurrentStage, ...props }) => {
+// departureRef: scroll progress of Home → About (see useScrollProgress).
+const Earth = ({ isRotating, setIsRotating, setCurrentStage, departureRef, ...props }) => {
   const { nodes, materials } = useGLTF(earthScene);
   const { gl, viewport } = useThree();
   const earthRef = useRef();
@@ -96,16 +98,21 @@ const Earth = ({ isRotating, setIsRotating, setCurrentStage, ...props }) => {
       basePosition.current = {
         x: earthRef.current.position.x,
         y: earthRef.current.position.y,
+        z: earthRef.current.position.z,
       };
     }
 
-    selfRotation(earthRef.current, -0.003);
+    // Home → About: spin faster and recede as the page moves on.
+    const d = departure(departureRef?.current.progress ?? 0);
+    earthRef.current.position.z = basePosition.current.z + d.earthZ;
+
+    selfRotation(earthRef.current, -0.003 - d.earthSpin);
 
     // Cursor-attraction: gently pull the Earth toward the cursor direction
     // (max ±0.6 units offset from base position)
     const attractStrength = 0.8;
-    const targetX = basePosition.current.x + mouseX.current * attractStrength;
-    const targetY = basePosition.current.y + mouseY.current * attractStrength;
+    const targetX = basePosition.current.x + mouseX.current * attractStrength * d.attract;
+    const targetY = basePosition.current.y + d.earthY + mouseY.current * attractStrength * d.attract;
     earthRef.current.position.x += (targetX - earthRef.current.position.x) * 0.04;
     earthRef.current.position.y += (targetY - earthRef.current.position.y) * 0.04;
 

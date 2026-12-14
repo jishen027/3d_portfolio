@@ -6,6 +6,7 @@ import useAlert from "../hooks/useAlert";
 import Alert from "../components/Alert";
 import CTA from "../components/CTA";
 import useInView from "../hooks/useInView";
+import useScrollProgress from "../hooks/useScrollProgress";
 
 const CONTACT_EMAIL = "jebl@thaumion.com";
 
@@ -24,6 +25,9 @@ const Contact = () => {
   useEffect(() => {
     if (near) setMounted(true);
   }, [near]);
+
+  // The fox walks in from the right as its spot scrolls into view.
+  const entryRef = useScrollProgress(() => foxRef.current, "top bottom", "center center");
 
   const handleChange = ({ target: { name, value } }) => {
     setForm({ ...form, [name]: value });
@@ -143,7 +147,7 @@ const Contact = () => {
         </div>
 
         {/* Right: 3D Fox */}
-        <div ref={foxRef} data-reveal className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
+        <div ref={foxRef} data-reveal data-fox className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
           {mounted && (
           <Canvas
             frameloop={visible ? "always" : "never"}
@@ -161,6 +165,10 @@ const Contact = () => {
             <Suspense fallback={<Loader />}>
               <Fox
                 currentAnimation={currentAnimation}
+                entryRef={entryRef}
+                onAnimChange={(name) => {
+                  if (foxRef.current) foxRef.current.dataset.foxAnim = name;
+                }}
                 position={[0.5, 0.35, 0]}
                 rotation={[12.629, -0.6, 0]}
                 scale={[0.5, 0.5, 0.5]}

@@ -3,8 +3,10 @@ import { useGLTF, useAnimations } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import planeScene from "../assets/3d/plane.glb";
+import { departure } from "../lib/reactions";
 
-const Plane = ({ isRotating, ...props }) => {
+// departureRef: scroll progress of Home → About (see useScrollProgress).
+const Plane = ({ isRotating, departureRef, ...props }) => {
   const ref = useRef();
   const mouseX = useRef(0);
   const mouseY = useRef(0);
@@ -42,21 +44,28 @@ const Plane = ({ isRotating, ...props }) => {
         basePosition.current = {
           x: props.position[0],
           y: props.position[1],
+          z: props.position[2],
         };
       }
 
+      // Home → About: bank and fly off to the upper right.
+      const d = departure(departureRef?.current.progress ?? 0);
+
       // Calculate target position based on base position + cursor offset
       const attractStrength = 0.5;
-      const targetX = basePosition.current.x + mouseX.current * attractStrength;
-      const targetY = basePosition.current.y + mouseY.current * attractStrength;
+      const targetX = basePosition.current.x + d.planeX + mouseX.current * attractStrength * d.attract;
+      const targetY = basePosition.current.y + d.planeY + mouseY.current * attractStrength * d.attract;
 
-      // Smoothly move the plane towards the target position
-      ref.current.position.x += (targetX - ref.current.position.x) * 0.04;
-      ref.current.position.y += (targetY - ref.current.position.y) * 0.04;
+      // Follow the cursor lazily, but keep up with the scroll while departing.
+      const follow = d.attract < 1 ? 0.2 : 0.04;
+      ref.current.position.x += (targetX - ref.current.position.x) * follow;
+      ref.current.position.y += (targetY - ref.current.position.y) * follow;
+      ref.current.position.z = basePosition.current.z + d.planeZ;
 
       // Smoothly tilt the plane based on cursor position
-      const targetRotationX = 0.5 - mouseY.current * 0.5;
-      const targetRotationY = 1.5 + mouseX.current * 0.5;
+      const targetRotationX = 0.5 - mouseY.current * 0.5 * d.attract + d.planePitch;
+      const targetRotationY = 1.5 + mouseX.current * 0.5 * d.attract;
+      ref.current.rotation.z = 0.5 + d.planeBank;
 
       ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetRotationX, 3 * delta);
       ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetRotationY, 3 * delta);

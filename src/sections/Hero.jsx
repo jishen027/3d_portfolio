@@ -6,11 +6,18 @@ import Plane from "../models/Plane";
 import { useState } from "react";
 import Earth from "../models/Eearth";
 import useInView from "../hooks/useInView";
+import useScrollProgress from "../hooks/useScrollProgress";
 
 const Hero = () => {
   const sectionRef = useRef(null);
   // Stop rendering the 3D scene once the hero has scrolled out of view.
   const inView = useInView(sectionRef);
+  // Home → About: the models react while About slides in.
+  const departureRef = useScrollProgress(
+    () => document.getElementById("about")?.closest("[data-panel]"),
+    "top bottom",
+    "top top"
+  );
   const [isRotating, setIsRotating] = useState(false);
   const [currentStage, setCurrentStage] = useState(1);
 
@@ -147,6 +154,7 @@ const Hero = () => {
               isRotating={isRotating}
               setIsRotating={setIsRotating}
               setCurrentStage={setCurrentStage}
+              departureRef={departureRef}
             />
             <Plane
               position={planePosition}
@@ -154,6 +162,7 @@ const Hero = () => {
               isRotating={isRotating}
               setIsRotating={setIsRotating}
               rotation={[0, 20, 0]}
+              departureRef={departureRef}
             />
           </Suspense>
         </Canvas>

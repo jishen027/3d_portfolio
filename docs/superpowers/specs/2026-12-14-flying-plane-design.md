@@ -1,6 +1,6 @@
 # A plane that flies between sections
 
-Date: 2026-12-14 · Branch: `dev` (preview at /dev/) · Status: approved storyboard (Jeb, 2026-12-14)
+Date: 2026-12-14 · Status: **superseded** — built, reviewed on /dev/, then Jeb chose per-section reactions instead (see 2026-12-14-section-model-reactions-design.md). Code removed in 5cc747a.
 
 ## Intent
 

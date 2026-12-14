@@ -40,3 +40,58 @@ test("POSES define every key for both breakpoints", () => {
     }
   }
 });
+
+import { flightState, wipeX } from "./flight.js";
+
+const P = POSES.desktop;
+const poseNear = (a, b, eps = 0.002) => {
+  for (const f of ["x", "y", "size", "rx", "ry", "rz"]) near(a[f], b[f], eps);
+};
+
+test("flightState: top of the page is the hero pose with full cursor attraction", () => {
+  const s = flightState([0, 0, 0], P);
+  poseNear(s.pose, P.hero);
+  assert.equal(s.attract, 1); assert.equal(s.park, 0); assert.equal(s.land, 0);
+});
+
+test("flightState: Home→About climbs then parks", () => {
+  poseNear(flightState([0.4, 0, 0], P).pose, P.climb);
+  const end = flightState([1, 0, 0], P);
+  poseNear(end.pose, P.park);
+  assert.equal(end.attract, 0); assert.equal(end.park, 1);
+});
+
+test("flightState: About→Projects leaves right, re-enters left and rides the wipe edge", () => {
+  assert.ok(flightState([1, 0.18, 0], P).pose.x > 1.05, "off screen right");
+  assert.ok(flightState([1, 0.21, 0], P).pose.x < -1.05, "off screen left");
+  for (const t of [0.4, 0.5, 0.8]) near(flightState([1, t, 0], P).pose.x, wipeX(t));
+  poseNear(flightState([1, 1, 0], P).pose, P.park);
+  near(flightState([1, 0, 0], P).pose.x, P.park.x);
+});
+
+test("flightState: Projects→Contact dives then lands", () => {
+  const mid = flightState([1, 1, 0.5], P);
+  poseNear(mid.pose, P.dive); assert.equal(mid.land, 0);
+  assert.equal(flightState([1, 1, 1], P).land, 1);
+});
+
+test("flightState: later boundaries win regardless of the others' values", () => {
+  // scrolling back up: boundary 0 already reset while 2 still reports progress
+  poseNear(flightState([0, 0, 0.25], P).pose, flightState([1, 1, 0.25], P).pose);
+});
+
+test("flightState is continuous across a fine sweep of all boundaries", () => {
+  let prev = flightState([0, 0, 0], P).pose;
+  for (let k = 0; k < 3; k++) {
+    for (let i = 1; i <= 200; i++) {
+      const p = [0, 0, 0].map((_, j) => (j < k ? 1 : j === k ? i / 200 : 0));
+      const cur = flightState(p, P).pose;
+      // A jump is only visible when both positions are on screen.
+      const onScreen = (q) => Math.abs(q.x) <= 1.05 && Math.abs(q.y) <= 1.05;
+      if (onScreen(cur) && onScreen(prev)) {
+        assert.ok(Math.abs(cur.x - prev.x) < 0.05 && Math.abs(cur.y - prev.y) < 0.05, `jump at boundary ${k} step ${i}`);
+      }
+      prev = cur;
+    }
+  }
+});

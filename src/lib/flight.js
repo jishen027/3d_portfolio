@@ -61,3 +61,73 @@ export const POSES = {
 };
 
 export const LANDED_SIZE = { desktop: 0.06, mobile: 0.05 };
+
+// Eases matching GSAP's names.
+const smooth = (t) => {
+  const k = clamp01(t);
+  return k * k * (3 - 2 * k);
+};
+const power1InOut = (t) => {
+  const k = clamp01(t);
+  return k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+};
+
+/** Screen x of the About→Projects wipe edge at progress t (same ease as the clip). */
+export const wipeX = (t) => power1InOut(t) * 2 - 1;
+
+// Fractions of each boundary's scroll range.
+const CLIMB = 0.4; // Home→About: hero → climb, then climb → park
+const RIDE_IN = 0.2; // About→Projects: park → curtain edge
+const RIDE_OUT = 0.85; //                 curtain edge → park
+const CATCH_UP = 0.15; // re-entering from the left until it meets the edge
+const OFF_RIGHT = 1.3;
+const OFF_LEFT = -1.3;
+const DIVE = 0.5; // Projects→Contact: park → dive, then land
+
+/**
+ * The plane's state from the scroll progress (0…1) of the three section
+ * boundaries. The last boundary that has started decides, so the result does
+ * not depend on the order ScrollTrigger reports progress in.
+ * Returns { pose, attract (cursor follow), park (bob), land (blend to fox) }.
+ */
+export function flightState(progress, P) {
+  let k = -1;
+  for (let i = 0; i < progress.length; i++) if (progress[i] > 0) k = i;
+
+  if (k === -1) return { pose: { ...P.hero }, attract: 1, park: 0, land: 0 };
+
+  const t = clamp01(progress[k]);
+
+  if (k === 0) {
+    const pose =
+      t < CLIMB ? mixPose(P.hero, P.climb, smooth(t / CLIMB)) : mixPose(P.climb, P.park, smooth((t - CLIMB) / (1 - CLIMB)));
+    return { pose, attract: 1 - t, park: t, land: 0 };
+  }
+
+  if (k === 1) {
+    // Leave off the right edge, re-enter from the left (the jump is off
+    // screen) and catch up with the curtain edge, ride it, then park.
+    const ride = (u) => {
+      const catchUp = smooth((u - RIDE_IN) / CATCH_UP);
+      return {
+        ...P.edgeStart,
+        x: OFF_LEFT + (wipeX(u) - OFF_LEFT) * catchUp,
+        y: P.edgeStart.y + Math.sin(Math.PI * u) * 0.08,
+      };
+    };
+    if (t < RIDE_IN) {
+      const s = smooth(t / RIDE_IN);
+      const exit = { ...P.park, x: OFF_RIGHT, y: P.park.y + 0.35, rz: P.park.rz - 0.3 };
+      return { pose: mixPose(P.park, exit, s), attract: 0, park: 1 - s, land: 0 };
+    }
+    if (t <= RIDE_OUT) return { pose: ride(t), attract: 0, park: 0, land: 0 };
+    const s = smooth((t - RIDE_OUT) / (1 - RIDE_OUT));
+    return { pose: mixPose(ride(RIDE_OUT), P.park, s), attract: 0, park: s, land: 0 };
+  }
+
+  if (t < DIVE) {
+    const s = smooth(t / DIVE);
+    return { pose: mixPose(P.park, P.dive, s), attract: 0, park: 1 - s, land: 0 };
+  }
+  return { pose: { ...P.dive }, attract: 0, park: 0, land: smooth((t - DIVE) / (1 - DIVE)) };
+}

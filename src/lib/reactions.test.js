@@ -8,11 +8,11 @@ const mod = (a) => ((a % TAU) + TAU) % TAU;
 const angDist = (a, b) => { const d = mod(a - b); return Math.min(d, TAU - d); };
 
 // Hero placements (camera at z = 5), with sizes measured in the browser: the
-// globe's radius is 9.25 × its scale, the plane's (wingtips, with its centre offset) ≈0.85 × its scale.
+// globe's radius is 9.25 × its scale, the plane's outermost point (propeller included) ≈1.2 × its scale.
 // Desktop: plane [0,-2,-4] scale 2, globe [0,-6.5,-43] scale 2.5;
 // mobile: plane [0,-1,-2] scale 1, globe scale 2.
-const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 9.25 * 2.5, planeRadius: 0.85 * 2 };
-const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 9.25 * 2, planeRadius: 0.85 * 1 };
+const desktop = { plane: { x: 0, y: -2, z: -4 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 9.25 * 2.5, planeRadius: 1.2 * 2 };
+const mobile = { plane: { x: 0, y: -1, z: -2 }, earth: { x: 0, y: -6.5, z: -43 }, earthRadius: 9.25 * 2, planeRadius: 1.2 * 1 };
 
 // Home → About progress runs over the hold (HOLD screens, page still) plus
 // the one screen in which About slides in.
@@ -115,16 +115,25 @@ test("orbitPose flies round the equator", () => {
   }
 });
 
+const gapToSurface = (q, scene) =>
+  Math.hypot(q.x - scene.earth.x, q.y - scene.earth.y, q.z - scene.earth.z) - scene.earthRadius - scene.planeRadius * q.size;
+
 test("orbitPose never touches the globe (plane's own size included)", () => {
   for (const scene of [desktop, mobile]) {
-    for (let i = 0; i <= 256; i++) {
-      const th = (i / 256) * TAU;
-      const q = orbitPose(th, scene);
-      const d = Math.hypot(q.x - scene.earth.x, q.y - scene.earth.y, q.z - scene.earth.z);
-      // plane's world radius grows with its scale; keep a 5% gap plus room for
-      // the globe's and plane's cursor drift (≈1 unit)
-      const needed = scene.earthRadius * 1.05 + scene.planeRadius * q.size + 1;
-      assert.ok(d > needed, `touches the globe at θ=${th.toFixed(2)}: ${d.toFixed(1)} < ${needed.toFixed(1)}`);
+    for (let i = 0; i <= 512; i++) {
+      const th = (i / 512) * TAU;
+      const gap = gapToSurface(orbitPose(th, scene), scene);
+      assert.ok(gap > 0.3, `touches the globe at θ=${th.toFixed(2)}: gap ${gap.toFixed(2)}`);
+    }
+  }
+});
+
+test("orbitPose hugs the globe soon after leaving the Hero spot, all the way round", () => {
+  for (const scene of [desktop, mobile]) {
+    for (let i = 0; i <= 64; i++) {
+      const th = 0.9 + (i / 64) * (TAU - 1.8); // from soon after the front, round the back, until it closes on the front again
+      const gap = gapToSurface(orbitPose(th, scene), scene);
+      assert.ok(gap < 1.5, `too far from the globe at θ=${th.toFixed(2)}: gap ${gap.toFixed(2)}`);
     }
   }
 });

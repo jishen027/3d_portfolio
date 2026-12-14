@@ -170,9 +170,9 @@ const Hero = () => {
                 plane: { x: planePosition[0], y: planePosition[1], z: planePosition[2] },
                 earth: { x: earthPosition[0], y: earthPosition[1], z: earthPosition[2] },
                 // measured from the models' vertices: globe radius 9.25 and
-                // plane (wingtips, centre offset) ≈0.85 per unit of scale
+                // plane (outermost point, spinning propeller included) ≈1.2 per unit of scale
                 earthRadius: 9.25 * earthScale[0],
-                planeRadius: 0.85 * planeScale[0],
+                planeRadius: 1.2 * planeScale[0],
               }}
             />
           </Suspense>

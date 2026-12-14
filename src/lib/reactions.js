@@ -57,60 +57,59 @@ export function stepOrbit(theta, target, dt) {
   return theta + Math.min(ahead * Math.min(1, 6 * dt), MAX_SPEED * dt);
 }
 
-// Orbit shape: sideways reach ∝ sin θ · (1 − cos θ)^SWING_SHAPE. Above 0 the
-// plane first moves away from the camera before swinging out (near the camera
-// any sideways move throws it off screen); kept small so it doesn't cut close
-// past the front of the globe.
-const SWING_SHAPE = 0.25;
-const SWING_PEAK = (() => {
-  let m = 0;
-  for (let i = 0; i <= 400; i++) {
-    const t = (i / 400) * Math.PI;
-    m = Math.max(m, Math.sin(t) * (1 - Math.cos(t)) ** SWING_SHAPE);
+// Gap kept between the plane's outermost point and the globe's surface while
+// it hugs the globe (world units).
+const HUG_GAP = 1.0; // includes the globe's cursor drift (≤0.8)
+// How quickly it closes in from its Hero spot to hugging the globe: its
+// distance from the globe's centre blends from the Hero spot's to the hugging
+// one with weight ((1 + cos θ) / 2)^HUG_EASE.
+const HUG_EASE = 20;
+
+function orbitPoint(theta, scene) {
+  const { plane, earth, earthRadius } = scene;
+  const planeRadius = scene.planeRadius ?? 0;
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  const front = plane.z - earth.z; // the Hero spot's distance in front of the globe
+  const w = ((1 + c) / 2) ** HUG_EASE;
+  const y = plane.y + (earth.y - plane.y) * Math.min(1, 1 - c); // equator away from the front
+  const sizeAt = (z) => ((CAMERA_Z - z) / (CAMERA_Z - plane.z)) ** (1 - PERSPECTIVE);
+
+  // The plane's size depends on its depth, which depends on the hugging
+  // distance: a few fixed-point steps settle it.
+  let d = front;
+  for (let i = 0; i < 6; i++) {
+    const z = earth.z + d * c;
+    const dy = y - earth.y;
+    const hug = Math.sqrt(Math.max(0, (earthRadius + planeRadius * sizeAt(z) + HUG_GAP) ** 2 - dy * dy));
+    d = hug + (front - hug) * w;
   }
-  return m;
-})();
+  const z = earth.z + d * c;
+  return { x: earth.x + d * s, y, z, size: sizeAt(z) };
+}
 
 /**
  * Where the plane is at orbit angle θ. `scene`: { plane, earth, earthRadius,
- * planeRadius, reach } — the Hero's world positions, the globe's radius and
- * the plane's (measured: 9.25 and ≈0.85 × their scales), and how far out the
- * orbit swings in globe radii (default 1.75: clear of the globe with the
- * plane's wings, and on screen on desktop; on a phone the globe is wider than
- * the screen, so the plane passes beyond the edges at the sides).
- * The orbit runs round the equator: out to the right and behind on the way
- * down, back via the left.
+ * planeRadius } — the Hero's world positions and the globe's and plane's
+ * radii (measured from the models: 9.25 and ≈1.2 × their scales, the
+ * plane's including its spinning propeller).
+ * From its Hero spot it closes in on the globe and then hugs it round the
+ * equator, HUG_GAP clear of the surface: out to the right and behind on the
+ * way down, back via the left. On a portrait phone the globe is wider than
+ * the screen, so the plane passes beyond the edges at the sides.
  * Returns position, `size` (scale factor: the on-screen size shrinks only a
  * little with distance), `heading` (continuous, along the direction of
  * travel) and `attract` (cursor attraction, only near the front).
  */
 export function orbitPose(theta, scene) {
-  const { plane, earth, earthRadius } = scene;
-  const across = (earthRadius * (scene.reach ?? 1.75)) / SWING_PEAK;
-  const depth = plane.z - earth.z; // front of the orbit is the Hero spot
-  const s = Math.sin(theta);
-  const c = Math.cos(theta);
-  const away = 1 - c;
-  const side = s * away ** SWING_SHAPE;
-  const dSide = away < 1e-9 ? 0 : c * away ** SWING_SHAPE + SWING_SHAPE * s * s * away ** (SWING_SHAPE - 1);
-
-  const pos = {
-    x: earth.x + across * side,
-    // At the Hero spot's height in front, the globe's equator elsewhere.
-    y: plane.y + (earth.y - plane.y) * Math.min(1, away),
-    z: earth.z + depth * c,
-  };
-  const tangent = { x: across * dSide, z: -depth * s };
-  let heading = headingOf(tangent);
+  const p = orbitPoint(theta, scene);
+  const e = 1e-4;
+  const a = orbitPoint(theta - e, scene);
+  const b = orbitPoint(theta + e, scene);
+  let heading = headingOf({ x: b.x - a.x, z: b.z - a.z });
   // Unwrap to stay continuous as θ keeps growing (one turn per orbit).
-  heading += TAU * Math.round((theta + Math.PI - heading) / TAU);
-
-  return {
-    ...pos,
-    size: ((CAMERA_Z - pos.z) / (CAMERA_Z - plane.z)) ** (1 - PERSPECTIVE),
-    heading,
-    attract: Math.max(0, c) ** 2,
-  };
+  heading += TAU * Math.round((theta + Math.PI / 2 - heading) / TAU);
+  return { ...p, heading, attract: Math.max(0, Math.cos(theta)) ** 2 };
 }
 
 /** Where the fox starts its walk, relative to its spot (back right). */

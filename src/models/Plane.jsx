@@ -16,6 +16,7 @@ const Plane = ({ isRotating, departureRef, departureScene, ...props }) => {
   const mouseY = useRef(0);
   // Orbit angle round the globe (only ever increases; see stepOrbit).
   const orbit = useRef(0);
+  const cursorOffset = useRef({ x: 0, y: 0 });
   // Base position from props (set once, so the attraction offsets from it)
   const basePosition = useRef(null);
 
@@ -63,14 +64,16 @@ const Plane = ({ isRotating, departureRef, departureScene, ...props }) => {
       orbit.current = stepOrbit(orbit.current, orbitTarget(progress.progress, progress.direction), delta);
       const o = orbitPose(orbit.current, scene);
 
-      // Path plus the cursor offset (cursor only matters near the front).
+      // Exactly on the path (its clearance from the globe is computed for it),
+      // plus a lazily smoothed cursor offset that only applies near the front.
       const attractStrength = 0.5;
-      const targetX = o.x + mouseX.current * attractStrength * o.attract;
-      const targetY = o.y + mouseY.current * attractStrength * o.attract;
-      const follow = o.attract > 0.999 ? 0.04 : 0.25;
-      ref.current.position.x += (targetX - ref.current.position.x) * follow;
-      ref.current.position.y += (targetY - ref.current.position.y) * follow;
-      ref.current.position.z = o.z;
+      cursorOffset.current.x += (mouseX.current * attractStrength - cursorOffset.current.x) * 0.04;
+      cursorOffset.current.y += (mouseY.current * attractStrength - cursorOffset.current.y) * 0.04;
+      ref.current.position.set(
+        o.x + cursorOffset.current.x * o.attract,
+        o.y + cursorOffset.current.y * o.attract,
+        o.z
+      );
       // Same size on screen wherever it is on the orbit.
       ref.current.scale.setScalar(basePosition.current.scale * o.size);
 

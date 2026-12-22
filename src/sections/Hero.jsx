@@ -1,6 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useRef } from "react";
 import { scrollToSection } from "../lib/scroll";
+import CanvasBoundary from "../components/CanvasBoundary";
 import Loader from "../components/Loader";
 import Plane from "../models/Plane";
 import { useState } from "react";
@@ -129,54 +130,56 @@ const Hero = () => {
         </div>
 
         {/* 3D Canvas — full screen, behind frame content */}
-        <Canvas
-          className={`absolute inset-0 w-full h-full bg-transparent ${
-            isRotating ? "cursor-grabbing" : "cursor-grab"
-          }`}
-          camera={{ near: 0.1, far: 1000 }}
-          frameloop={inView ? "always" : "never"}
-          // Measure with offsetWidth/Height: the section is scaled and skewed
-          // during transitions, and getBoundingClientRect would resize the
-          // canvas (and shift the camera) every frame.
-          resize={{ offsetSize: true, scroll: false }}
-          // Vertical swipes scroll the page; horizontal drags spin the globe.
-          style={{ position: "absolute", touchAction: "pan-y" }}
-        >
-          <Suspense fallback={<Loader />}>
-            <directionalLight position={[1, 1, 1]} intensity={2} />
-            <ambientLight intensity={1} />
-            <hemisphereLight
-              sktyColor="#b1e1ff"
-              groundColor="#000000"
-              intensity={0.5}
-            />
-            <Earth
-              position={earthPosition}
-              scale={earthScale}
-              rotation={earthRotation}
-              isRotating={isRotating}
-              setIsRotating={setIsRotating}
-              setCurrentStage={setCurrentStage}
-              departureRef={departureRef}
-            />
-            <Plane
-              position={planePosition}
-              scale={planeScale}
-              isRotating={isRotating}
-              setIsRotating={setIsRotating}
-              rotation={[0, 20, 0]}
-              departureRef={departureRef}
-              departureScene={{
-                plane: { x: planePosition[0], y: planePosition[1], z: planePosition[2] },
-                earth: { x: earthPosition[0], y: earthPosition[1], z: earthPosition[2] },
-                // measured from the models' vertices: globe radius 9.25 and
-                // plane (outermost point, spinning propeller included) ≈1.2 per unit of scale
-                earthRadius: 9.25 * earthScale[0],
-                planeRadius: 1.2 * planeScale[0],
-              }}
-            />
-          </Suspense>
-        </Canvas>
+        <CanvasBoundary>
+          <Canvas
+            className={`absolute inset-0 w-full h-full bg-transparent ${
+              isRotating ? "cursor-grabbing" : "cursor-grab"
+            }`}
+            camera={{ near: 0.1, far: 1000 }}
+            frameloop={inView ? "always" : "never"}
+            // Measure with offsetWidth/Height: the section is scaled and skewed
+            // during transitions, and getBoundingClientRect would resize the
+            // canvas (and shift the camera) every frame.
+            resize={{ offsetSize: true, scroll: false }}
+            // Vertical swipes scroll the page; horizontal drags spin the globe.
+            style={{ position: "absolute", touchAction: "pan-y" }}
+          >
+            <Suspense fallback={<Loader />}>
+              <directionalLight position={[1, 1, 1]} intensity={2} />
+              <ambientLight intensity={1} />
+              <hemisphereLight
+                sktyColor="#b1e1ff"
+                groundColor="#000000"
+                intensity={0.5}
+              />
+              <Earth
+                position={earthPosition}
+                scale={earthScale}
+                rotation={earthRotation}
+                isRotating={isRotating}
+                setIsRotating={setIsRotating}
+                setCurrentStage={setCurrentStage}
+                departureRef={departureRef}
+              />
+              <Plane
+                position={planePosition}
+                scale={planeScale}
+                isRotating={isRotating}
+                setIsRotating={setIsRotating}
+                rotation={[0, 20, 0]}
+                departureRef={departureRef}
+                departureScene={{
+                  plane: { x: planePosition[0], y: planePosition[1], z: planePosition[2] },
+                  earth: { x: earthPosition[0], y: earthPosition[1], z: earthPosition[2] },
+                  // measured from the models' vertices: globe radius 9.25 and
+                  // plane (outermost point, spinning propeller included) ≈1.2 per unit of scale
+                  earthRadius: 9.25 * earthScale[0],
+                  planeRadius: 1.2 * planeScale[0],
+                }}
+              />
+            </Suspense>
+          </Canvas>
+        </CanvasBoundary>
 
         {/* Decorative left side element */}
         <div className="absolute top-1/2 left-6 -translate-y-1/2 hidden lg:flex flex-col items-center opacity-20 pointer-events-none z-20">

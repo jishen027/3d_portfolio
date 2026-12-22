@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Fox from "../models/Fox";
 import { Canvas } from "@react-three/fiber";
+import CanvasBoundary from "../components/CanvasBoundary";
 import Loader from "../components/Loader";
 import useAlert from "../hooks/useAlert";
 import Alert from "../components/Alert";
@@ -149,32 +150,34 @@ const Contact = () => {
         {/* Right: 3D Fox */}
         <div ref={foxRef} data-reveal data-fox className="lg:w-1/2 w-full lg:h-auto md:h-[550px] h-[350px]">
           {mounted && (
-          <Canvas
-            frameloop={visible ? "always" : "never"}
-            // offsetWidth/Height ignore the transition transforms (see Hero).
-            resize={{ offsetSize: true, scroll: false }}
-            camera={{
-              position: [0, 0, 5],
-              fov: 75,
-              near: 0.1,
-              far: 1000,
-            }}
-          >
-            <directionalLight intensity={2.5} position={[0, 0, 1]} />
-            <ambientLight intensity={0.5} />
-            <Suspense fallback={<Loader />}>
-              <Fox
-                currentAnimation={currentAnimation}
-                entryRef={entryRef}
-                onAnimChange={(name) => {
-                  if (foxRef.current) foxRef.current.dataset.foxAnim = name;
-                }}
-                position={[0.5, 0.35, 0]}
-                rotation={[12.629, -0.6, 0]}
-                scale={[0.5, 0.5, 0.5]}
-              />
-            </Suspense>
-          </Canvas>
+          <CanvasBoundary>
+            <Canvas
+              frameloop={visible ? "always" : "never"}
+              // offsetWidth/Height ignore the transition transforms (see Hero).
+              resize={{ offsetSize: true, scroll: false }}
+              camera={{
+                position: [0, 0, 5],
+                fov: 75,
+                near: 0.1,
+                far: 1000,
+              }}
+            >
+              <directionalLight intensity={2.5} position={[0, 0, 1]} />
+              <ambientLight intensity={0.5} />
+              <Suspense fallback={<Loader />}>
+                <Fox
+                  currentAnimation={currentAnimation}
+                  entryRef={entryRef}
+                  onAnimChange={(name) => {
+                    if (foxRef.current) foxRef.current.dataset.foxAnim = name;
+                  }}
+                  position={[0.5, 0.35, 0]}
+                  rotation={[12.629, -0.6, 0]}
+                  scale={[0.5, 0.5, 0.5]}
+                />
+              </Suspense>
+            </Canvas>
+          </CanvasBoundary>
           )}
         </div>
       </div>

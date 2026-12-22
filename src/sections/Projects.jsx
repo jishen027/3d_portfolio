@@ -25,12 +25,12 @@ const Projects = () => {
       </div>
 
       {/* Projects Grid */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-200 border border-zinc-200">
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px border border-zinc-200">
         {projects.map((project, index) => (
           <div
             key={project.name}
             data-reveal
-            className="bg-[#F2F2F2] p-10 flex flex-col justify-between group hover:bg-black transition-all duration-500 min-h-[400px]"
+            className="bg-[#F2F2F2] outline outline-1 outline-zinc-200 p-10 flex flex-col justify-between group hover:bg-black transition-all duration-500 min-h-[400px]"
           >
             {/* Card Top */}
             <div>

@@ -2,7 +2,7 @@ import React from "react";
 import { skills, experiences } from "../constants";
 
 // Helper to derive a zero-padded index label
-const padIndex = (i) => `0${i}`;
+const padIndex = (i) => String(i).padStart(2, "0");
 
 const About = () => {
   return (

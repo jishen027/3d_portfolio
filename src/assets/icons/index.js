@@ -1,16 +1,9 @@
-import css from './css.svg'
-import express from './express.svg'
 import git from './git.svg'
 import github from './github.svg'
-import html from './html.svg'
-import javascript from './javascript.svg'
-import mongodb from './mongodb.svg'
-import motion from './motion.svg'
 import mui from './mui.svg'
 import nextjs from './nextjs.svg'
 import nodejs from './nodejs.svg'
 import react from './react.svg'
-import redux from './redux.svg'
 import sass from './sass.svg'
 import tailwindcss from './tailwindcss.svg'
 import typescript from './typescript.svg'
@@ -36,7 +29,6 @@ import pyronix from './pyronix.png'
 import promptnotfound from './promptnotfound.svg'
 import hiiragiexam from './hiiragiexam.svg'
 import aitodo from './aitodo.svg'
-import tradebot from './trade_bot.png'
 import thaumion from './thaumion.svg'
 import terraform from './terraform.svg'
 import dotnet from './dotnet.svg'
@@ -46,20 +38,34 @@ import python from './python.svg'
 import eyesiteview from './eyesiteview.png'
 
 
+import openai from './openai.svg'
+import githubactions from './githubactions.svg'
+import grafana from './grafana.svg'
+import prometheus from './prometheus.svg'
+import prisma from './prisma.svg'
+import threejs from './threejs.svg'
+import fastapi from './fastapi.svg'
+import redis from './redis.svg'
+import linux from './linux.svg'
+import mcp from './mcp.svg'
+
 export {
-    css,
-    express,
+    openai,
+    githubactions,
+    grafana,
+    prometheus,
+    prisma,
+    threejs,
+    fastapi,
+    redis,
+    linux,
+    mcp,
     git,
     github,
-    html,
-    javascript,
-    mongodb,
-    motion,
     mui,
     nextjs,
     nodejs,
     react,
-    redux,
     sass,
     tailwindcss,
     typescript,
@@ -85,7 +91,6 @@ export {
     promptnotfound,
     hiiragiexam,
     aitodo,
-    tradebot,
     thaumion,
     terraform,
     dotnet,

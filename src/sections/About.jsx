@@ -40,7 +40,7 @@ const About = () => {
           </div>
           <div className="flex items-center">
             <p data-reveal className="text-base md:text-lg font-light leading-relaxed text-zinc-600">
-              Cloud Application Developer with 3+ years of experience building
+              Cloud Application Developer with 4+ years of experience building
               IoT ecosystems and cloud-native infrastructure on AWS. I specialize
               in refactoring legacy systems into modern microservices,
               designing high-throughput data pipelines for millions of device
